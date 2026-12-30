@@ -1,5 +1,5 @@
-// AIR BRO-CKEY — Ultra-Crisp 4x Sub-Stepped Arcade Air Hockey!
-// Supports BOTH Mouse & Keyboard at identical fair max mallet speed! First to 5 Goals!
+// AIR BRO-CKEY — Precision 4x Sub-Stepped Air Hockey with 45° Angled Corners!
+// Zero 90° corners -> impossible for the puck to ever get trapped! First to 5 Goals!
 
 import { clamp, hypot } from '../engine/detMath.js';
 import { BTN, LOGICAL_W, LOGICAL_H } from '../engine/input.js';
@@ -7,25 +7,58 @@ import { P_COLORS, drawScoreHeader, drawRoundBanner } from '../engine/juice.js';
 
 const RINK_L = 56;
 const RINK_R = LOGICAL_W - 56;
-const RINK_T = 68;
-const RINK_B = LOGICAL_H - 36;
+const RINK_T = 66;
+const RINK_B = LOGICAL_H - 34;
+const CHAMFER = 72; // Exact 45° corner bevel size!
 const MID_X = LOGICAL_W / 2;
 const MID_Y = (RINK_T + RINK_B) / 2;
 const GOAL_HALF = 76;
 const GOAL_T = MID_Y - GOAL_HALF;
 const GOAL_B = MID_Y + GOAL_HALF;
 
-const MALLET_R = 32;
-const PUCK_R = 18;
+const MALLET_R = 30;
+const PUCK_R = 17;
 const MAX_MALLET_SPD = 14.5;
 const MAX_PUCK_SPD = 25;
 const GOALS_TO_WIN = 5;
+const INV_SQRT2 = 0.7071067811865476;
+
+// Exact 45° corner inward normal planes:
+// A point (x, y) is inside if (x - px)*nx + (y - py)*ny >= radius
+const CORNER_PLANES = [
+  { px: RINK_L + CHAMFER, py: RINK_T, nx: INV_SQRT2,  ny: INV_SQRT2 },  // Top-Left
+  { px: RINK_R - CHAMFER, py: RINK_T, nx: -INV_SQRT2, ny: INV_SQRT2 },  // Top-Right
+  { px: RINK_L + CHAMFER, py: RINK_B, nx: INV_SQRT2,  ny: -INV_SQRT2 }, // Bottom-Left
+  { px: RINK_R - CHAMFER, py: RINK_B, nx: -INV_SQRT2, ny: -INV_SQRT2 }  // Bottom-Right
+];
+
+function clampToCorners(obj, radius, bounce) {
+  let hit = false;
+  for (let i = 0; i < 4; i++) {
+    const pl = CORNER_PLANES[i];
+    const d = (obj.x - pl.px) * pl.nx + (obj.y - pl.py) * pl.ny;
+    if (d < radius) {
+      const push = radius - d;
+      obj.x += pl.nx * push;
+      obj.y += pl.ny * push;
+      if (bounce) {
+        const vn = obj.vx * pl.nx + obj.vy * pl.ny;
+        if (vn < 0) {
+          obj.vx -= 1.96 * vn * pl.nx;
+          obj.vy -= 1.96 * vn * pl.ny;
+          hit = true;
+        }
+      }
+    }
+  }
+  return hit;
+}
 
 export const airbrockey = {
   id: 'airbrockey',
   name: 'AIR BRO-CKEY',
   command: 'SCORE 5!',
-  tagline: 'Blazing fast air hockey! Mouse or WASD/Arrows — smash bank shots! First to 5!',
+  tagline: 'Precision air hockey with 45° bank corners! Mouse or WASD/Arrows — First to 5!',
   accent: '#00D4FF',
   controls: [
     { keys: 'MOUSE or WASD', label: 'Move Mallet' }
@@ -39,8 +72,7 @@ export const airbrockey = {
       scores: [0, 0],
       goalPause: 0,
       goalMsg: '',
-      serveSide: 0, // 0 = center, 1 = left, 2 = right
-      stallTicks: 0,
+      serveSide: 0,
       winner: 0,
       winReason: '',
       mallets: [
@@ -48,7 +80,7 @@ export const airbrockey = {
         { x: LOGICAL_W - 185, y: MID_Y, vx: 0, vy: 0 }
       ],
       puck: { x: MID_X, y: MID_Y, vx: 0, vy: 0 },
-      trail: [] // last 6 puck positions for neon blur
+      trail: []
     };
   },
 
@@ -58,7 +90,6 @@ export const airbrockey = {
     const px = toSlot === 0 ? MID_X - 110 : toSlot === 1 ? MID_X + 110 : MID_X;
     s.puck = { x: px, y: MID_Y, vx: 0, vy: 0 };
     s.trail = [];
-    s.stallTicks = 0;
   },
 
   step(s, in0, in1, events) {
@@ -70,11 +101,11 @@ export const airbrockey = {
       if (s.goalPause <= 0) {
         if (s.scores[0] >= GOALS_TO_WIN) {
           s.winner = 1;
-          s.winReason = 'AIR HOCKEY LEGEND!';
+          s.winReason = 'AIR HOCKEY CHAMPION!';
           events.push({ id: `ah-w1-${s.tick}`, type: 'win' });
         } else if (s.scores[1] >= GOALS_TO_WIN) {
           s.winner = 2;
-          s.winReason = 'AIR HOCKEY LEGEND!';
+          s.winReason = 'AIR HOCKEY CHAMPION!';
           events.push({ id: `ah-w2-${s.tick}`, type: 'win' });
         } else {
           this._resetFaceoff(s, s.serveSide);
@@ -86,7 +117,6 @@ export const airbrockey = {
 
     const inputs = [in0, in1];
 
-    // 1. Compute desired mallet velocity (identical max speed for mouse & keyboard!)
     for (let i = 0; i < 2; i++) {
       const m = s.mallets[i];
       const inp = inputs[i];
@@ -96,8 +126,8 @@ export const airbrockey = {
       const maxY = RINK_B - MALLET_R;
 
       const bits = inp.b;
-      let kx = ((bits & BTN.RIGHT) ? 1 : 0) - ((bits & BTN.LEFT) ? 1 : 0);
-      let ky = ((bits & BTN.DOWN) ? 1 : 0) - ((bits & BTN.UP) ? 1 : 0);
+      const kx = ((bits & BTN.RIGHT) ? 1 : 0) - ((bits & BTN.LEFT) ? 1 : 0);
+      const ky = ((bits & BTN.DOWN) ? 1 : 0) - ((bits & BTN.UP) ? 1 : 0);
 
       let dvx = 0;
       let dvy = 0;
@@ -123,32 +153,30 @@ export const airbrockey = {
       m.vy = dvy;
     }
 
-    // 2. Run 4x Sub-Stepped High-Speed Physics!
+    // 4x Sub-Stepped High-Speed Physics with exact 45° corners!
     const SUBS = 4;
     const dt = 1 / SUBS;
     const p = s.puck;
     let goalScored = 0;
 
     for (let step = 0; step < SUBS; step++) {
-      // Advance mallets clamped to their halves
       for (let i = 0; i < 2; i++) {
         const m = s.mallets[i];
         const minX = i === 0 ? RINK_L + MALLET_R : MID_X + MALLET_R + 2;
         const maxX = i === 0 ? MID_X - MALLET_R - 2 : RINK_R - MALLET_R;
-        const nx = clamp(m.x + m.vx * dt, minX, maxX);
-        const ny = clamp(m.y + m.vy * dt, RINK_T + MALLET_R, RINK_B - MALLET_R);
-        // Record actual clamped step velocity for accurate collision impulse
-        m.vx = (nx - m.x) * SUBS;
-        m.vy = (ny - m.y) * SUBS;
-        m.x = nx;
-        m.y = ny;
+        const oldX = m.x;
+        const oldY = m.y;
+        m.x = clamp(m.x + m.vx * dt, minX, maxX);
+        m.y = clamp(m.y + m.vy * dt, RINK_T + MALLET_R, RINK_B - MALLET_R);
+        clampToCorners(m, MALLET_R, false);
+        m.vx = (m.x - oldX) * SUBS;
+        m.vy = (m.y - oldY) * SUBS;
       }
 
-      // Advance puck
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      // Mallet-Puck Collisions
+      // Exact Mallet-Puck Collisions
       for (let i = 0; i < 2; i++) {
         const m = s.mallets[i];
         const dx = p.x - m.x;
@@ -160,18 +188,15 @@ export const airbrockey = {
           const nx = dist > 0.001 ? dx / dist : (i === 0 ? 1 : -1);
           const ny = dist > 0.001 ? dy / dist : 0;
 
-          // Push puck cleanly outside mallet
-          p.x = m.x + nx * (minDist + 0.5);
-          p.y = m.y + ny * (minDist + 0.5);
+          p.x = m.x + nx * (minDist + 0.4);
+          p.y = m.y + ny * (minDist + 0.4);
 
-          // Relative velocity
           const rvx = p.vx - m.vx;
           const rvy = p.vy - m.vy;
           const relN = rvx * nx + rvy * ny;
 
           if (relN < 0) {
-            const restitution = 0.92;
-            const j = -(1 + restitution) * relN;
+            const j = -1.94 * relN;
             p.vx += nx * j + m.vx * 0.35;
             p.vy += ny * j + m.vy * 0.35;
 
@@ -192,84 +217,78 @@ export const airbrockey = {
                 x: m.x + nx * MALLET_R,
                 y: m.y + ny * MALLET_R,
                 color: P_COLORS[i].main,
-                burst: spd > 14 ? 10 : 5,
+                burst: spd > 15 ? 8 : 4,
+                ring: spd > 16 ? 24 : 0,
                 grav: 0,
-                shake: spd > 17 ? 5 : 0
+                shake: spd > 18 ? 4 : 0
               });
             }
           }
         }
       }
 
-      // Wall & Goal Collisions
+      // Exact 45° Corner Bevel Reflection!
+      if (clampToCorners(p, PUCK_R, true)) {
+        events.push({ id: `ah-cn-${s.tick}`, type: 'puck', speed: hypot(p.vx, p.vy) * 0.9, x: p.x, y: p.y, color: '#FFD600', burst: 4, grav: 0 });
+      }
+
+      // Top & Bottom Walls
       if (p.y - PUCK_R < RINK_T) {
         p.y = RINK_T + PUCK_R;
-        p.vy = Math.abs(p.vy) * 0.95;
+        p.vy = Math.abs(p.vy) * 0.97;
         events.push({ id: `ah-wt-${s.tick}`, type: 'puck', speed: Math.abs(p.vy) * 0.8 });
       } else if (p.y + PUCK_R > RINK_B) {
         p.y = RINK_B - PUCK_R;
-        p.vy = -Math.abs(p.vy) * 0.95;
+        p.vy = -Math.abs(p.vy) * 0.97;
         events.push({ id: `ah-wb-${s.tick}`, type: 'puck', speed: Math.abs(p.vy) * 0.8 });
       }
 
-      const inGoalMouth = p.y > GOAL_T + 4 && p.y < GOAL_B - 4;
+      // Side Walls & Goal Mouths
+      const inGoalMouth = p.y > GOAL_T + 3 && p.y < GOAL_B - 3;
       if (!inGoalMouth) {
         if (p.x - PUCK_R < RINK_L) {
           p.x = RINK_L + PUCK_R;
-          p.vx = Math.abs(p.vx) * 0.95;
+          p.vx = Math.abs(p.vx) * 0.97;
           events.push({ id: `ah-wl-${s.tick}`, type: 'puck', speed: Math.abs(p.vx) * 0.8 });
         } else if (p.x + PUCK_R > RINK_R) {
           p.x = RINK_R - PUCK_R;
-          p.vx = -Math.abs(p.vx) * 0.95;
+          p.vx = -Math.abs(p.vx) * 0.97;
           events.push({ id: `ah-wr-${s.tick}`, type: 'puck', speed: Math.abs(p.vx) * 0.8 });
         }
       } else {
-        // Goal scored!
         if (p.x < RINK_L - 8) {
-          goalScored = 2; // P2 scores in left goal!
+          goalScored = 2;
           break;
         } else if (p.x > RINK_R + 8) {
-          goalScored = 1; // P1 scores in right goal!
+          goalScored = 1;
           break;
         }
       }
     }
 
-    // Air cushion friction (very low!)
-    p.vx *= 0.994;
-    p.vy *= 0.994;
+    p.vx *= 0.995;
+    p.vy *= 0.995;
 
-    // Anti-corner trap gentle bevel nudge
-    const cornerMargin = 38;
-    if ((p.x < RINK_L + cornerMargin || p.x > RINK_R - cornerMargin) &&
-        (p.y < RINK_T + cornerMargin || p.y > RINK_B - cornerMargin) &&
-        hypot(p.vx, p.vy) < 1.5) {
-      p.vx += (MID_X - p.x) * 0.008;
-      p.vy += (MID_Y - p.y) * 0.008;
-    }
-
-    // Trail history
     s.trail.push([Math.round(p.x), Math.round(p.y)]);
-    if (s.trail.length > 8) s.trail.shift();
+    if (s.trail.length > 7) s.trail.shift();
 
     if (goalScored !== 0) {
       s.scores[goalScored - 1]++;
-      s.goalPause = 66;
-      s.serveSide = goalScored === 1 ? 1 : 0; // Conceding player gets faceoff!
-      s.goalMsg = `GOAL!! BRO ${goalScored} SCORES!`;
+      s.goalPause = 62;
+      s.serveSide = goalScored === 1 ? 1 : 0;
+      s.goalMsg = `GOAL · BRO ${goalScored} SCORES`;
       events.push({
         id: `ah-gl-${s.tick}`,
         type: 'goal',
-        popup: 'GOOOAL!!',
+        popup: 'GOAL!',
         x: goalScored === 1 ? RINK_R - 70 : RINK_L + 70,
         y: MID_Y,
         color: P_COLORS[goalScored - 1].main,
-        scale: 1.3,
-        shake: 14,
-        flash: 0.35,
+        shake: 10,
+        flash: 0.25,
         flashColor: P_COLORS[goalScored - 1].main,
-        burst: 32,
-        speed: 10,
+        burst: 22,
+        ring: 44,
         grav: 0
       });
     }
@@ -283,11 +302,9 @@ export const airbrockey = {
 
     let tx, ty;
     if (onMySide) {
-      // Attack puck, making sure we don't hit it into our own goal!
       const behindOffset = isRight ? 26 : -26;
       const inFront = isRight ? (p.x < m.x + 8) : (p.x > m.x - 8);
       if (inFront) {
-        // Angle slightly off-center for nasty bank shots!
         const bankOff = (((s.tick >> 4) + slot) % 3 - 1) * 20;
         tx = p.x;
         ty = p.y + bankOff;
@@ -296,128 +313,117 @@ export const airbrockey = {
         ty = p.y + (p.y > MID_Y ? -45 : 45);
       }
     } else {
-      // Defend goal crease tracking puck Y
       tx = isRight ? RINK_R - 95 : RINK_L + 95;
       ty = clamp(p.y, GOAL_T + 14, GOAL_B - 14);
     }
 
-    return {
-      b: BTN.AIM,
-      ax: Math.round(tx),
-      ay: Math.round(ty)
-    };
+    return { b: BTN.AIM, ax: Math.round(tx), ay: Math.round(ty) };
   },
 
   render(ctx, s, _localSlot, names) {
-    // Arcade cabinet exterior
-    ctx.fillStyle = '#0D1321';
+    ctx.fillStyle = '#090D18';
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Rink Table Surface
-    ctx.fillStyle = '#F0F6FC';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 8;
+    // Exact Octagonal Chamfered Rink Polygon (45° corners match physics 1:1!)
     ctx.beginPath();
-    ctx.roundRect(RINK_L, RINK_T, RINK_R - RINK_L, RINK_B - RINK_T, 22);
+    ctx.moveTo(RINK_L + CHAMFER, RINK_T);
+    ctx.lineTo(RINK_R - CHAMFER, RINK_T);
+    ctx.lineTo(RINK_R, RINK_T + CHAMFER);
+    ctx.lineTo(RINK_R, RINK_B - CHAMFER);
+    ctx.lineTo(RINK_R - CHAMFER, RINK_B);
+    ctx.lineTo(RINK_L + CHAMFER, RINK_B);
+    ctx.lineTo(RINK_L, RINK_B - CHAMFER);
+    ctx.lineTo(RINK_L, RINK_T + CHAMFER);
+    ctx.closePath();
+
+    ctx.fillStyle = '#101829';
     ctx.fill();
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Rink Markings
-    ctx.save();
-    ctx.strokeStyle = 'rgba(0, 140, 255, 0.25)';
-    ctx.lineWidth = 5;
+    // Highlight the 45° angled bank corners cleanly
+    ctx.strokeStyle = '#FFD600';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(MID_X, RINK_T + 4);
-    ctx.lineTo(MID_X, RINK_B - 4);
+    ctx.moveTo(RINK_L, RINK_T + CHAMFER); ctx.lineTo(RINK_L + CHAMFER, RINK_T);
+    ctx.moveTo(RINK_R - CHAMFER, RINK_T); ctx.lineTo(RINK_R, RINK_T + CHAMFER);
+    ctx.moveTo(RINK_R, RINK_B - CHAMFER); ctx.lineTo(RINK_R - CHAMFER, RINK_B);
+    ctx.moveTo(RINK_L + CHAMFER, RINK_B); ctx.lineTo(RINK_L, RINK_B - CHAMFER);
     ctx.stroke();
 
+    // Crisp Rink Lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(MID_X, MID_Y, 68, 0, Math.PI * 2);
+    ctx.moveTo(MID_X, RINK_T + 2);
+    ctx.lineTo(MID_X, RINK_B - 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(MID_X, MID_Y, 64, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Goal Creases
+    // Goal Creases & Exact Goal Mouths
     ctx.strokeStyle = P_COLORS[0].main;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(RINK_L, MID_Y, GOAL_HALF + 16, -Math.PI / 2, Math.PI / 2);
+    ctx.arc(RINK_L, MID_Y, GOAL_HALF + 14, -Math.PI / 2, Math.PI / 2);
     ctx.stroke();
 
     ctx.strokeStyle = P_COLORS[1].main;
     ctx.beginPath();
-    ctx.arc(RINK_R, MID_Y, GOAL_HALF + 16, Math.PI / 2, Math.PI * 1.5);
+    ctx.arc(RINK_R, MID_Y, GOAL_HALF + 14, Math.PI / 2, Math.PI * 1.5);
     ctx.stroke();
 
-    // Glowing Goal Slots
-    ctx.fillStyle = '#0D1321';
-    ctx.fillRect(RINK_L - 18, GOAL_T, 22, GOAL_B - GOAL_T);
-    ctx.fillRect(RINK_R - 4, GOAL_T, 22, GOAL_B - GOAL_T);
+    ctx.fillStyle = '#050811';
+    ctx.fillRect(RINK_L - 16, GOAL_T, 18, GOAL_B - GOAL_T);
+    ctx.fillRect(RINK_R - 2, GOAL_T, 18, GOAL_B - GOAL_T);
 
     ctx.strokeStyle = P_COLORS[0].main;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(RINK_L, GOAL_T);
-    ctx.lineTo(RINK_L, GOAL_B);
-    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(RINK_L, GOAL_T); ctx.lineTo(RINK_L, GOAL_B); ctx.stroke();
 
     ctx.strokeStyle = P_COLORS[1].main;
-    ctx.beginPath();
-    ctx.moveTo(RINK_R, GOAL_T);
-    ctx.lineTo(RINK_R, GOAL_B);
-    ctx.stroke();
-    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(RINK_R, GOAL_T); ctx.lineTo(RINK_R, GOAL_B); ctx.stroke();
 
-    // Puck Speed Trail
+    // Clean Puck Trail
     for (let i = 0; i < s.trail.length; i++) {
       const [tx, ty] = s.trail[i];
-      const alpha = ((i + 1) / s.trail.length) * 0.35;
-      const rad = PUCK_R * (0.4 + 0.6 * ((i + 1) / s.trail.length));
-      ctx.fillStyle = `rgba(255, 195, 0, ${alpha})`;
+      ctx.fillStyle = `rgba(255, 214, 0, ${((i + 1) / s.trail.length) * 0.25})`;
       ctx.beginPath();
-      ctx.arc(tx, ty, rad, 0, Math.PI * 2);
+      ctx.arc(tx, ty, PUCK_R * (0.45 + 0.55 * ((i + 1) / s.trail.length)), 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Puck
+    // Exact Puck
     const p = s.puck;
     ctx.fillStyle = '#FFD600';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1.75;
     ctx.beginPath();
     ctx.arc(p.x, p.y, PUCK_R, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#FF9F1C';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, PUCK_R * 0.55, 0, Math.PI * 2);
-    ctx.fill();
 
-    // Mallets
+    // Exact Mallets
     for (let i = 0; i < 2; i++) {
       const m = s.mallets[i];
       const c = P_COLORS[i];
-      // Outer striker
-      ctx.fillStyle = c.main;
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 5;
+      ctx.fillStyle = c.dark;
+      ctx.strokeStyle = c.main;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(m.x, m.y, MALLET_R, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Inner handle knob
-      ctx.fillStyle = c.dark;
+      ctx.fillStyle = c.main;
       ctx.beginPath();
-      ctx.arc(m.x, m.y, MALLET_R * 0.54, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(m.x - 5, m.y - 5, 5, 0, Math.PI * 2);
+      ctx.arc(m.x, m.y, MALLET_R * 0.44, 0, Math.PI * 2);
       ctx.fill();
     }
 
     drawScoreHeader(ctx, s.scores[0], s.scores[1], `FIRST TO ${GOALS_TO_WIN}`, names);
-
     if (s.goalPause > 0 && s.goalMsg) {
       drawRoundBanner(ctx, s.goalMsg, '', '#FFD600');
     }

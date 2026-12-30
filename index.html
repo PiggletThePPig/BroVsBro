@@ -171,8 +171,18 @@
         <div class="canvas-shell">
           <canvas id="game-canvas" width="960" height="540"></canvas>
 
-          <!-- WarioWare Micro-Splash Overlay -->
+          <!-- WarioWare Precision Rules & Dual-Slash Ready Overlay -->
           <div id="splash-overlay" class="overlay hidden">
+            <div class="slash-layer" aria-hidden="true">
+              <div id="slash-left" class="ready-slash slash-left">
+                <div class="slash-beam"></div>
+                <div class="slash-tag">P1 READY</div>
+              </div>
+              <div id="slash-right" class="ready-slash slash-right">
+                <div class="slash-beam"></div>
+                <div class="slash-tag">P2 READY</div>
+              </div>
+            </div>
             <div class="splash-card">
               <div class="splash-meta">
                 <span id="splash-icon" class="splash-icon">⚔️</span>
@@ -182,7 +192,12 @@
               <div id="splash-command" class="splash-command">STAB &amp; RUN!</div>
               <div id="splash-tagline" class="splash-tagline">Kill your rival and reach the far gate!</div>
               <div id="splash-controls" class="splash-controls"></div>
-              <div id="splash-countdown" class="splash-countdown">3</div>
+              <div class="splash-ready-row">
+                <div id="splash-p1-status" class="sr-pill p1">BRO 1 · WAITING</div>
+                <button id="btn-splash-ready" class="big-btn gold ready-cta">PRESS SPACE TO READY</button>
+                <div id="splash-p2-status" class="sr-pill p2">BRO 2 · WAITING</div>
+              </div>
+              <div id="splash-countdown" class="splash-countdown hidden">3</div>
             </div>
           </div>
 

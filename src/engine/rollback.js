@@ -30,6 +30,7 @@ export class RollbackRunner {
     this.syncing = false;
     this.finished = false;
     this.finishSent = false;
+    this.winTick = -1;
 
     // Ring buffers indexed by frame % RING_SIZE
     this.snapshots = new Array(RING_SIZE).fill(null);
@@ -234,6 +235,7 @@ export class RollbackRunner {
     if (depth > this.maxRollback) this.maxRollback = depth;
 
     this.state = cloneState(baseSnap);
+    if (this.state.winner === 0) this.winTick = -1;
     const targetEnd = this.frame;
 
     for (let f = startFrame; f < targetEnd; f++) {
@@ -249,8 +251,8 @@ export class RollbackRunner {
       }
       const events = [];
       this.game.step(this.state, in0, in1, events);
-      if (this.state.winner !== 0 && !this.state.winTick) {
-        this.state.winTick = f;
+      if (this.state.winner !== 0 && this.winTick === -1) {
+        this.winTick = f;
       }
       this._saveSnapshot(f, this.state);
       this._dispatchEvents(events);
@@ -326,9 +328,9 @@ export class RollbackRunner {
       this._stepOneTick(inputManager);
       steps++;
 
-      // Check win condition (in online mode, wait until winning frame is confirmed OR 12 frames past win so no rollback flips winner!)
+      // Check win condition (in online mode, wait until winning frame is confirmed OR 18 frames past win so no rollback flips winner!)
       if (this.state.winner !== 0 && !this.finishSent) {
-        const winConfirmed = this.mode !== 'online' || this.confirmedFrame >= this.frame - 1 || (this.state.winTick && this.frame - this.state.winTick >= 18);
+        const winConfirmed = this.mode !== 'online' || this.confirmedFrame >= this.frame - 1 || (this.winTick >= 0 && this.frame - this.winTick >= 18);
         if (winConfirmed) {
           this.finished = true;
           this.finishSent = true;
@@ -375,8 +377,8 @@ export class RollbackRunner {
 
     const events = [];
     this.game.step(this.state, in0, in1, events);
-    if (this.state.winner !== 0 && !this.state.winTick) {
-      this.state.winTick = this.frame;
+    if (this.state.winner !== 0 && this.winTick === -1) {
+      this.winTick = this.frame;
     }
     this._saveSnapshot(this.frame, this.state);
     this._dispatchEvents(events);

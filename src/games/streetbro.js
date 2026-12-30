@@ -1,13 +1,14 @@
-// STREET BRO — Simple, Crisp, Fair 1v1 Fighting Game (Identical Fighters, NO Special Moves!)
-// Punch (fast jab), Kick (long heavy / low sweep / jump kick), Block (hold Back or E)!
+// STREET BRO — Sleek Precision 1v1 Fighter (Identical Fighters, Zero Special Moves!)
+// Articulated sharp silhouettes, ALWAYS-VISIBLE FISTS in fighting guard, ALL LOW HITS ARE KICKS,
+// and exact 1:1 visual-to-hitbox alignment!
 
 import { clamp, rectOverlap } from '../engine/detMath.js';
 import { BTN, LOGICAL_W, LOGICAL_H, justPressed } from '../engine/input.js';
-import { P_COLORS, drawBroHead, drawComicBg, drawRoundBanner } from '../engine/juice.js';
+import { P_COLORS, drawComicBg, drawRoundBanner } from '../engine/juice.js';
 
-const FLOOR_Y = 446;
-const STAGE_L = 78;
-const STAGE_R = LOGICAL_W - 78;
+const FLOOR_Y = 448;
+const STAGE_L = 82;
+const STAGE_R = LOGICAL_W - 82;
 const GRAVITY = 0.72;
 const WALK_SPD = 5.2;
 const JUMP_VY = -14.8;
@@ -15,14 +16,37 @@ const MAX_HP = 100;
 const ROUND_TICKS = 60 * 45;
 const WINS_NEEDED = 2;
 
+const HURT_HALF_W = 20;
+const STAND_H = 102;
+const CROUCH_H = 66;
+
+// Single source of truth for move frame data & EXACT hitbox geometry!
+// Notice: ALL crouching attacks (cLowKick & cSweep) are LOW KICKS!
 const MOVES = {
-  punch:     { startup: 4, active: 4, recover: 9,  dmg: 9,  reach: 74, hOff: -68, hH: 26, kb: 6.5, hitstun: 14, blockstun: 8,  level: 'mid' },
-  cPunch:    { startup: 4, active: 4, recover: 8,  dmg: 8,  reach: 68, hOff: -42, hH: 24, kb: 5.5, hitstun: 13, blockstun: 7,  level: 'mid' },
-  aPunch:    { startup: 4, active: 7, recover: 8,  dmg: 9,  reach: 66, hOff: -52, hH: 30, kb: 6.5, hitstun: 15, blockstun: 9,  level: 'high' },
-  kick:      { startup: 8, active: 5, recover: 15, dmg: 16, reach: 96, hOff: -60, hH: 30, kb: 11.5, hitstun: 21, blockstun: 12, level: 'mid' },
-  cKick:     { startup: 7, active: 5, recover: 16, dmg: 13, reach: 92, hOff: -24, hH: 24, kb: 9.5, hitstun: 20, blockstun: 11, level: 'low' },
-  aKick:     { startup: 6, active: 8, recover: 10, dmg: 14, reach: 78, hOff: -36, hH: 34, kb: 9.0, hitstun: 19, blockstun: 11, level: 'high' }
+  punch:    { kind: 'punch', startup: 4, active: 4, recover: 8,  dmg: 9,  reach: 70, yOff: -74, h: 16, kb: 6.0,  hitstun: 14, blockstun: 8,  level: 'mid' },
+  kick:     { kind: 'kick',  startup: 8, active: 5, recover: 14, dmg: 15, reach: 90, yOff: -52, h: 18, kb: 11.0, hitstun: 20, blockstun: 11, level: 'mid' },
+  cLowKick: { kind: 'kick',  startup: 5, active: 4, recover: 10, dmg: 8,  reach: 74, yOff: -14, h: 14, kb: 5.5,  hitstun: 14, blockstun: 8,  level: 'low' },
+  cSweep:   { kind: 'kick',  startup: 8, active: 5, recover: 16, dmg: 14, reach: 94, yOff: -14, h: 14, kb: 10.5, hitstun: 21, blockstun: 12, level: 'low' },
+  aPunch:   { kind: 'punch', startup: 4, active: 7, recover: 8,  dmg: 9,  reach: 62, yOff: -62, h: 18, kb: 6.0,  hitstun: 15, blockstun: 9,  level: 'high' },
+  aKick:    { kind: 'kick',  startup: 6, active: 8, recover: 10, dmg: 14, reach: 78, yOff: -34, h: 20, kb: 9.0,  hitstun: 19, blockstun: 11, level: 'high' }
 };
+
+function getAttackBox(f) {
+  if (!f.move) return null;
+  const spec = MOVES[f.move];
+  const isActive = f.moveFrame >= spec.startup && f.moveFrame < spec.startup + spec.active;
+  const progress = f.moveFrame < spec.startup
+    ? (f.moveFrame / spec.startup) * 0.45
+    : isActive
+      ? 1.0
+      : Math.max(0.2, 1 - (f.moveFrame - spec.startup - spec.active) / spec.recover);
+  const ext = 24 + (spec.reach - 24) * progress;
+  const tipX = f.x + f.facing * ext;
+  const yCenter = f.y + spec.yOff;
+  const x1 = f.facing === 1 ? f.x + 14 : tipX - 8;
+  const w = Math.abs(tipX - (f.x + f.facing * 14)) + 8;
+  return { x: x1, y: yCenter - spec.h / 2, w, h: spec.h, tipX, yCenter, isActive, spec };
+}
 
 function makeFighter(slot) {
   return {
@@ -38,7 +62,7 @@ function makeFighter(slot) {
     hp: MAX_HP,
     trailHp: MAX_HP,
     guard: 100,
-    move: null, // key in MOVES
+    move: null,
     moveFrame: 0,
     moveHit: false,
     hitstun: 0,
@@ -50,14 +74,14 @@ function makeFighter(slot) {
 export const streetbro = {
   id: 'streetbro',
   name: 'STREET BRO',
-  command: 'FIGHT!!',
-  tagline: 'Identical fighters, zero gimmicks! Punch, Kick, Low Sweep & Block! Best of 3!',
+  command: 'CLEAN FIGHT!',
+  tagline: 'Exact hitboxes, identical fighters! Standing Punch/Kick, Crouching Low Kicks, Block!',
   accent: '#FF9F1C',
   controls: [
     { keys: 'A / D', label: 'Walk (Back = Block)' },
     { keys: 'W / S', label: 'Jump / Crouch' },
-    { keys: 'SPACE', label: 'Punch (Fast)' },
-    { keys: 'SHIFT', label: 'Kick (Heavy / Low)' },
+    { keys: 'SPACE', label: 'Punch (Low = Quick Kick)' },
+    { keys: 'SHIFT', label: 'Heavy Kick (Low = Sweep)' },
     { keys: 'E', label: 'Guard Button' }
   ],
   usesPointer: false,
@@ -116,7 +140,6 @@ export const streetbro = {
     s.roundTimer = Math.max(0, s.roundTimer - 1);
     const inputs = [in0, in1];
 
-    // 1. Update fighters
     for (let i = 0; i < 2; i++) {
       const f = s.fighters[i];
       const other = s.fighters[1 - i];
@@ -127,7 +150,6 @@ export const streetbro = {
       if (f.trailHp > f.hp) f.trailHp = Math.max(f.hp, f.trailHp - 0.8);
       if (f.guard < 100 && !f.blocking) f.guard = Math.min(100, f.guard + 0.35);
 
-      // Auto-face opponent when idle & grounded
       if (f.grounded && !f.move && f.hitstun <= 0 && f.blockstun <= 0) {
         if (Math.abs(other.x - f.x) > 4) f.facing = other.x > f.x ? 1 : -1;
       }
@@ -160,20 +182,20 @@ export const streetbro = {
           f.moveHit = false;
         }
       } else {
-        // Free action state!
         f.crouching = down && f.grounded;
         if (f.grounded && (guardBtn || holdingBack) && f.guard > 0) {
           f.blocking = true;
         }
 
         if (punchTap) {
-          f.move = !f.grounded ? 'aPunch' : f.crouching ? 'cPunch' : 'punch';
+          // Low hits are ALWAYS kicks!
+          f.move = !f.grounded ? 'aPunch' : f.crouching ? 'cLowKick' : 'punch';
           f.moveFrame = 0;
           f.moveHit = false;
           f.blocking = false;
           events.push({ id: `sb-wp-${s.tick}-${i}`, type: 'whoosh' });
         } else if (kickTap) {
-          f.move = !f.grounded ? 'aKick' : f.crouching ? 'cKick' : 'kick';
+          f.move = !f.grounded ? 'aKick' : f.crouching ? 'cSweep' : 'kick';
           f.moveFrame = 0;
           f.moveHit = false;
           f.blocking = false;
@@ -198,7 +220,6 @@ export const streetbro = {
         }
       }
 
-      // Physics
       f.x = clamp(f.x + f.vx, STAGE_L, STAGE_R);
       f.vy += GRAVITY;
       f.y += f.vy;
@@ -207,7 +228,6 @@ export const streetbro = {
         f.vy = 0;
         if (!f.grounded) {
           f.grounded = true;
-          // Landing cancels air attack recovery cleanly
           if (f.move === 'aPunch' || f.move === 'aKick') {
             f.move = null;
             f.moveFrame = 0;
@@ -216,39 +236,34 @@ export const streetbro = {
       }
     }
 
-    // 2. Pushbox separation so fighters don't stand inside each other
+    // Pushbox separation
     const f0 = s.fighters[0];
     const f1 = s.fighters[1];
-    const minSep = 54;
+    const minSep = HURT_HALF_W * 2 + 8;
     const dx = f1.x - f0.x;
-    if (Math.abs(dx) < minSep && Math.abs(f0.y - f1.y) < 70) {
+    if (Math.abs(dx) < minSep && Math.abs(f0.y - f1.y) < 74) {
       const push = (minSep - Math.abs(dx)) * 0.5;
       const dir = dx >= 0 ? 1 : -1;
       f0.x = clamp(f0.x - dir * push, STAGE_L, STAGE_R);
       f1.x = clamp(f1.x + dir * push, STAGE_L, STAGE_R);
     }
 
-    // 3. Hitbox vs Hurtbox Combat Resolution!
+    // Exact Hitbox vs Hurtbox Resolution!
     for (let i = 0; i < 2; i++) {
       const atk = s.fighters[i];
       const def = s.fighters[1 - i];
       if (!atk.move || atk.moveHit) continue;
-      const spec = MOVES[atk.move];
-      if (atk.moveFrame < spec.startup || atk.moveFrame >= spec.startup + spec.active) continue;
+      const box = getAttackBox(atk);
+      if (!box || !box.isActive) continue;
 
-      const hx = atk.facing === 1 ? atk.x + 12 : atk.x - 12 - spec.reach;
-      const hy = atk.y + spec.hOff;
-      const hw = spec.reach;
-      const hh = spec.hH;
-
-      const defH = def.crouching ? 62 : 96;
-      const dxBox = def.x - 24;
+      const defH = def.crouching ? CROUCH_H : STAND_H;
+      const dxBox = def.x - HURT_HALF_W;
       const dyBox = def.y - defH;
 
-      if (rectOverlap(hx, hy, hw, hh, dxBox, dyBox, 48, defH)) {
+      if (rectOverlap(box.x, box.y, box.w, box.h, dxBox, dyBox, HURT_HALF_W * 2, defH)) {
         atk.moveHit = true;
+        const spec = box.spec;
 
-        // Check block rules (standing blocks mid/high; crouching blocks mid/low!)
         let blocked = false;
         if (def.blocking && def.grounded) {
           if (spec.level === 'mid') blocked = true;
@@ -260,78 +275,55 @@ export const streetbro = {
         if (blocked) {
           def.guard = Math.max(0, def.guard - (spec.dmg >= 14 ? 22 : 12));
           if (def.guard <= 0) {
-            // GUARD CRUSH!
-            def.hitstun = 34;
+            def.hitstun = 32;
             def.blocking = false;
             def.vx = pushDir * 10;
             def.guard = 100;
-            s.hitstop = 8;
-            events.push({
-              id: `sb-gc-${s.tick}-${i}`,
-              type: 'kick',
-              popup: 'GUARD BREAK!!',
-              x: def.x,
-              y: def.y - 108,
-              color: '#FFD600',
-              shake: 11,
-              burst: 20
-            });
+            s.hitstop = 7;
+            events.push({ id: `sb-gc-${s.tick}-${i}`, type: 'kick', popup: 'GUARD BREAK', x: def.x, y: def.y - 110, color: '#FFD600', shake: 8, burst: 14, ring: 30 });
           } else {
             def.blockstun = spec.blockstun;
             def.vx = pushDir * spec.kb * 0.65;
             s.hitstop = 3;
-            events.push({
-              id: `sb-bk-${s.tick}-${i}`,
-              type: 'block',
-              popup: 'BLOCK!',
-              x: def.x,
-              y: def.y - 84,
-              color: '#90F1FF',
-              shake: 3,
-              burst: 8,
-              grav: 0
-            });
+            events.push({ id: `sb-bk-${s.tick}-${i}`, type: 'block', x: box.tipX, y: box.yCenter, color: '#A5F3FC', shake: 2, burst: 6, ring: 18, grav: 0 });
           }
         } else {
-          // CLEAN HIT!
           def.hp = Math.max(0, def.hp - spec.dmg);
           def.move = null;
           def.hitstun = spec.hitstun;
           def.vx = pushDir * spec.kb;
           if (!def.grounded) def.vy = -5.5;
           const isHeavy = spec.dmg >= 13;
-          s.hitstop = isHeavy ? 7 : 4;
+          s.hitstop = isHeavy ? 6 : 4;
           events.push({
             id: `sb-ht-${s.tick}-${i}`,
-            type: isHeavy ? 'kick' : 'punch',
-            popup: isHeavy ? 'WHAM!!' : 'POW!',
-            x: (atk.x + def.x) * 0.5,
-            y: hy,
+            type: spec.kind === 'kick' ? 'kick' : 'punch',
+            popup: isHeavy ? 'CLEAN!' : '',
+            x: box.tipX,
+            y: box.yCenter,
             color: isHeavy ? '#FFD600' : P_COLORS[i].main,
-            scale: isHeavy ? 1.15 : 0.9,
-            shake: isHeavy ? 10 : 5,
-            burst: isHeavy ? 18 : 10,
-            speed: isHeavy ? 8 : 6
+            shake: isHeavy ? 8 : 4,
+            burst: isHeavy ? 14 : 8,
+            ring: isHeavy ? 32 : 20
           });
         }
       }
     }
 
-    // 4. Round KO / Timeout Check!
     if (f0.hp <= 0 || f1.hp <= 0 || s.roundTimer <= 0) {
-      s.roundPause = 84;
+      s.roundPause = 80;
       if (f0.hp <= 0 && f1.hp <= 0) {
-        s.roundMsg = 'DOUBLE KO!';
+        s.roundMsg = 'DOUBLE K.O.';
       } else if (f0.hp <= 0 || (s.roundTimer <= 0 && f1.hp > f0.hp)) {
         s.scores[1]++;
-        s.roundMsg = f0.hp <= 0 ? 'K.O.! BRO 2 WINS ROUND!' : 'TIME! BRO 2 WINS ROUND!';
-        events.push({ id: `sb-ko1-${s.tick}`, type: 'bigSlap', shake: 14, flash: 0.4 });
+        s.roundMsg = f0.hp <= 0 ? 'K.O. · BRO 2 WINS ROUND' : 'TIME · BRO 2 WINS ROUND';
+        events.push({ id: `sb-ko1-${s.tick}`, type: 'bigSlap', shake: 10, flash: 0.28 });
       } else if (f1.hp <= 0 || (s.roundTimer <= 0 && f0.hp > f1.hp)) {
         s.scores[0]++;
-        s.roundMsg = f1.hp <= 0 ? 'K.O.! BRO 1 WINS ROUND!' : 'TIME! BRO 1 WINS ROUND!';
-        events.push({ id: `sb-ko0-${s.tick}`, type: 'bigSlap', shake: 14, flash: 0.4 });
+        s.roundMsg = f1.hp <= 0 ? 'K.O. · BRO 1 WINS ROUND' : 'TIME · BRO 1 WINS ROUND';
+        events.push({ id: `sb-ko0-${s.tick}`, type: 'bigSlap', shake: 10, flash: 0.28 });
       } else {
-        s.roundMsg = 'TIME DRAW!';
+        s.roundMsg = 'TIME DRAW';
       }
     }
   },
@@ -343,216 +335,274 @@ export const streetbro = {
     const dx = foe.x - me.x;
     const dist = Math.abs(dx);
 
-    // Block incoming attacks
-    if (foe.move && dist < 115 && (s.tick + slot) % 5 !== 0) {
+    if (foe.move && dist < 108 && (s.tick + slot) % 5 !== 0) {
       b |= BTN.ACT3;
-      if (foe.move === 'cKick') b |= BTN.DOWN;
+      if (foe.move === 'cLowKick' || foe.move === 'cSweep') b |= BTN.DOWN;
       return { b, ax: 480, ay: 270 };
     }
 
-    if (dist > 90) {
+    if (dist > 84) {
       b |= dx > 0 ? BTN.RIGHT : BTN.LEFT;
       if (dist > 140 && s.tick % 67 === 0 && me.grounded) b |= BTN.UP;
-    } else if (dist < 46) {
+    } else if (dist < 48) {
       b |= dx > 0 ? BTN.LEFT : BTN.RIGHT;
     } else {
       const pick = (s.tick * 13 + slot * 7) % 24;
       if (pick === 0) b |= BTN.ACT1;
       else if (pick === 6) b |= BTN.ACT2;
       else if (pick === 12) b |= BTN.DOWN | BTN.ACT2;
+      else if (pick === 18) b |= BTN.DOWN | BTN.ACT1;
     }
     return { b, ax: 480, ay: 270 };
   },
 
   render(ctx, s, _localSlot, names) {
-    // Sunset rooftop arcade dojo!
-    drawComicBg(ctx, '#1B1F3B', '#252B4F', s.tick);
+    // Sleek dark esports training/dojo arena (zero distracting clutter!)
+    drawComicBg(ctx, '#0E1220', 'rgba(255,255,255,0.03)', s.tick);
 
-    // City skyline silhouettes
-    ctx.fillStyle = '#121528';
-    const bldgs = [[30, 180, 90], [130, 230, 80], [230, 150, 110], [380, 200, 90], [520, 160, 100], [660, 210, 90], [780, 170, 130]];
-    for (const [bx, bh, bw] of bldgs) {
-      ctx.fillRect(bx, FLOOR_Y - bh, bw, bh);
-    }
-
-    // Dojo wooden rooftop floor
-    ctx.fillStyle = '#C97B3A';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 6;
+    // Crisp horizontal arena floor
+    ctx.fillStyle = '#182034';
     ctx.fillRect(0, FLOOR_Y, LOGICAL_W, LOGICAL_H - FLOOR_Y);
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, FLOOR_Y);
     ctx.lineTo(LOGICAL_W, FLOOR_Y);
     ctx.stroke();
 
-    // Floor planks perspective lines
-    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-    ctx.lineWidth = 3;
-    for (let x = 60; x < LOGICAL_W; x += 90) {
+    // Exact distance markers on floor (helps footsies spacing!)
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.5;
+    for (let x = 120; x <= LOGICAL_W - 120; x += 80) {
       ctx.beginPath();
       ctx.moveTo(x, FLOOR_Y);
-      ctx.lineTo(x + (x - LOGICAL_W / 2) * 0.35, LOGICAL_H);
+      ctx.lineTo(x, FLOOR_Y + (x === LOGICAL_W / 2 ? 16 : 8));
       ctx.stroke();
     }
 
-    // Draw Fighters
+    // Draw Sleek Articulated Fighters
     for (let i = 0; i < 2; i++) {
-      this._drawFighter(ctx, s.fighters[i], s.tick);
+      this._drawPrecisionFighter(ctx, s.fighters[i], s.tick);
     }
 
-    // Classic Arcade Fighting Game Health Bars!
     this._drawFightHud(ctx, s, names);
-
     if (s.roundPause > 0 && s.roundMsg) {
       drawRoundBanner(ctx, s.roundMsg, '', '#FFD600');
     }
   },
 
-  _drawFighter(ctx, f, tick) {
+  _drawPrecisionFighter(ctx, f, tick) {
     const c = P_COLORS[f.slot];
-    const isAttacking = Boolean(f.move);
-    const spec = isAttacking ? MOVES[f.move] : null;
-    const isActive = isAttacking && f.moveFrame >= spec.startup && f.moveFrame < spec.startup + spec.active;
-    const h = f.crouching ? 62 : 92;
+    const dir = f.facing;
+    const h = f.crouching ? CROUCH_H : STAND_H;
+    const box = getAttackBox(f);
+    const isPunching = box && box.spec.kind === 'punch';
+    const isKicking = box && box.spec.kind === 'kick';
+
+    const hipY = f.y - (f.crouching ? 24 : 44);
+    const shoulderY = f.y - (f.crouching ? 50 : 78);
+    const headY = f.y - h + 12;
+    const idleBob = f.grounded && !f.move ? Math.sin(tick * 0.14 + f.slot) * 2 : 0;
+    const stride = Math.abs(f.vx) > 0.5 && f.grounded ? Math.sin(tick * 0.36) * 10 : 0;
 
     ctx.save();
-    ctx.translate(f.x, f.y);
 
-    // Shadow on floor
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath();
-    ctx.ellipse(0, FLOOR_Y - f.y, 30, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(f.x, FLOOR_Y + 2, 24, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Legs
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 12;
+    // --- BACK LEG ---
+    ctx.strokeStyle = c.dark;
+    ctx.lineWidth = 8;
     ctx.lineCap = 'round';
-    const step = Math.abs(f.vx) > 0.5 && f.grounded ? Math.sin(tick * 0.4) * 12 : 10;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(-8, -34);
-    ctx.lineTo(-10 - step * 0.6, -4);
-    ctx.moveTo(8, -34);
-    ctx.lineTo(10 + step * 0.6, -4);
+    ctx.moveTo(f.x - dir * 6, hipY);
+    ctx.lineTo(f.x - dir * 14 - stride, (hipY + f.y) * 0.5);
+    ctx.lineTo(f.x - dir * 16 - stride, f.y - 3);
     ctx.stroke();
 
-    // Karate Gi Torso
-    ctx.fillStyle = '#F7F7F7';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 5;
+    // --- FRONT LEG (or EXTENDED KICK LEG matching exact hitbox!) ---
+    ctx.strokeStyle = isKicking && box.isActive ? '#FFD600' : c.main;
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.roundRect(-22, -h + 22, 44, h - 46, 10);
+    ctx.moveTo(f.x + dir * 6, hipY);
+    if (isKicking) {
+      // Exact visual foot matches box.tipX & box.yCenter!
+      ctx.lineTo((f.x + box.tipX) * 0.5, (hipY + box.yCenter) * 0.5);
+      ctx.lineTo(box.tipX, box.yCenter);
+    } else {
+      ctx.lineTo(f.x + dir * 14 + stride, (hipY + f.y) * 0.5);
+      ctx.lineTo(f.x + dir * 16 + stride, f.y - 3);
+    }
+    ctx.stroke();
+
+    // Crisp Foot / Boot Cap
+    const footX = isKicking ? box.tipX : f.x + dir * 16 + stride;
+    const footY = isKicking ? box.yCenter : f.y - 3;
+    ctx.fillStyle = isKicking && box.isActive ? '#FFFFFF' : '#E2E8F0';
+    ctx.strokeStyle = '#090B14';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath();
+    ctx.arc(footX, footY, isKicking ? 7 : 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Belt in bro color
-    ctx.fillStyle = c.main;
-    ctx.fillRect(-22, -40, 44, 10);
-    ctx.strokeRect(-22, -40, 44, 10);
+    // --- SLEEK ATHLETIC TORSO ---
+    ctx.fillStyle = c.dark;
+    ctx.strokeStyle = c.main;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(f.x - 14, shoulderY + idleBob);
+    ctx.lineTo(f.x + 14, shoulderY + idleBob);
+    ctx.lineTo(f.x + 11, hipY + 4);
+    ctx.lineTo(f.x - 11, hipY + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-    // Head
-    drawBroHead(ctx, f.hitstun > 0 ? -f.facing * 8 : 0, -h + 6, 22, f.slot, {
-      facing: f.facing,
-      expr: f.hitstun > 0 ? 'hurt' : isAttacking ? 'angry' : f.blocking ? 'smug' : 'hype'
-    });
+    // --- SHARP HEAD + VISOR ---
+    ctx.fillStyle = f.hitstun > 0 ? '#FFE600' : c.main;
+    ctx.strokeStyle = '#090B14';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath();
+    ctx.arc(f.x + (f.hitstun > 0 ? -dir * 5 : 0), headY + idleBob, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#090B14';
+    ctx.fillRect(f.x + (dir === 1 ? 1 : -12), headY + idleBob - 4, 11, 5);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(f.x + (dir === 1 ? 6 : -10), headY + idleBob - 3, 4, 3);
 
-    // Block Shield Aura
+    // --- REAR GUARD ARM & ALWAYS-VISIBLE REAR FIST ---
+    const rearFistX = f.blocking ? f.x + dir * 20 : f.x + dir * 14;
+    const rearFistY = f.blocking ? shoulderY + 4 : shoulderY + 14 + idleBob;
+    ctx.strokeStyle = c.dark;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(f.x - dir * 8, shoulderY + 4 + idleBob);
+    ctx.lineTo(f.x - dir * 2, shoulderY + 20 + idleBob);
+    ctx.lineTo(rearFistX, rearFistY);
+    ctx.stroke();
+    this._drawGlovedFist(ctx, rearFistX, rearFistY, 7, f.blocking ? '#A5F3FC' : c.light);
+
+    // --- LEAD ARM & ALWAYS-VISIBLE LEAD FIST (extends straight to exact punch hitbox!) ---
+    let leadFistX = f.blocking ? f.x + dir * 24 : f.x + dir * 25;
+    let leadFistY = f.blocking ? shoulderY - 2 : shoulderY + 6 + idleBob;
+    if (isPunching) {
+      leadFistX = box.tipX;
+      leadFistY = box.yCenter;
+    }
+
+    ctx.strokeStyle = isPunching && box.isActive ? '#FFD600' : c.main;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(f.x + dir * 6, shoulderY + 4 + idleBob);
+    if (isPunching) {
+      ctx.lineTo(leadFistX, leadFistY);
+    } else {
+      ctx.lineTo(f.x + dir * 14, shoulderY + 20 + idleBob);
+      ctx.lineTo(leadFistX, leadFistY);
+    }
+    ctx.stroke();
+
+    // Always-visible Lead Gloved Fist!
+    this._drawGlovedFist(
+      ctx,
+      leadFistX,
+      leadFistY,
+      isPunching && box.isActive ? 9 : 7.5,
+      isPunching && box.isActive ? '#FFD600' : f.blocking ? '#A5F3FC' : '#FFFFFF'
+    );
+
+    // Crisp Vertical Guard Barrier Line when Blocking!
     if (f.blocking) {
-      ctx.strokeStyle = '#90F1FF';
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#A5F3FC';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(f.facing * 26, -h * 0.5, 34, f.facing === 1 ? -1.1 : Math.PI - 1.1, f.facing === 1 ? 1.1 : Math.PI + 1.1);
+      ctx.moveTo(f.x + dir * 30, f.y - h + 6);
+      ctx.lineTo(f.x + dir * 30, f.y - 6);
       ctx.stroke();
     }
 
-    // Punch / Kick Strike Limb!
-    if (isAttacking) {
-      const ext = isActive ? spec.reach : spec.reach * 0.45;
-      const limbY = spec.hOff + spec.hH * 0.5;
-      const isKick = f.move.toLowerCase().includes('kick');
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = isKick ? 18 : 14;
-      ctx.beginPath();
-      ctx.moveTo(f.facing * 8, limbY);
-      ctx.lineTo(f.facing * ext, limbY);
-      ctx.stroke();
-      ctx.strokeStyle = isActive ? '#FFD600' : c.main;
-      ctx.lineWidth = isKick ? 10 : 7;
-      ctx.stroke();
-
-      // Fist / Foot impact cap
-      ctx.fillStyle = isActive ? '#FFD600' : '#FFFFFF';
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(f.facing * ext, limbY, isKick ? 14 : 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+    // Brief razor-sharp strike flash on exact active hitbox!
+    if (box && box.isActive) {
+      ctx.strokeStyle = 'rgba(255, 214, 0, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
     }
 
     ctx.restore();
   },
 
-  _drawFightHud(ctx, s, names) {
-    const barW = 345;
-    const barH = 28;
-    const y = 20;
-
-    // Timer box in center
-    ctx.fillStyle = '#111';
-    ctx.strokeStyle = '#FFD600';
-    ctx.lineWidth = 4;
+  _drawGlovedFist(ctx, x, y, r, fill) {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = '#090B14';
+    ctx.lineWidth = 1.75;
     ctx.beginPath();
-    ctx.roundRect(LOGICAL_W / 2 - 36, 12, 72, 46, 10);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  },
+
+  _drawFightHud(ctx, s, names) {
+    const barW = 350;
+    const barH = 22;
+    const y = 20;
+
+    // Timer
+    ctx.fillStyle = '#0A0D18';
+    ctx.strokeStyle = '#FFD600';
+    ctx.lineWidth = 2;
+    ctx.fillRect(LOGICAL_W / 2 - 30, 12, 60, 38);
+    ctx.strokeRect(LOGICAL_W / 2 - 30, 12, 60, 38);
     ctx.fillStyle = '#FFD600';
-    ctx.font = '900 30px "Impact", "Arial Black", sans-serif';
+    ctx.font = '900 24px "Chakra Petch", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(Math.ceil(s.roundTimer / 60)), LOGICAL_W / 2, 36);
+    ctx.fillText(String(Math.ceil(s.roundTimer / 60)), LOGICAL_W / 2, 32);
 
     for (let i = 0; i < 2; i++) {
       const f = s.fighters[i];
-      const bx = i === 0 ? LOGICAL_W / 2 - 46 - barW : LOGICAL_W / 2 + 46;
+      const bx = i === 0 ? LOGICAL_W / 2 - 40 - barW : LOGICAL_W / 2 + 40;
 
-      // Bar background
-      ctx.fillStyle = '#2A1624';
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 5;
+      ctx.fillStyle = '#181E34';
       ctx.fillRect(bx, y, barW, barH);
-      ctx.strokeRect(bx, y, barW, barH);
 
-      // Trailing yellow damage
       const tw = (f.trailHp / MAX_HP) * barW;
       const hw = (f.hp / MAX_HP) * barW;
       ctx.fillStyle = '#FFD600';
       if (i === 0) ctx.fillRect(bx + (barW - tw), y, tw, barH);
       else ctx.fillRect(bx, y, tw, barH);
 
-      // Live HP
       ctx.fillStyle = P_COLORS[i].main;
       if (i === 0) ctx.fillRect(bx + (barW - hw), y, hw, barH);
       else ctx.fillRect(bx, y, hw, barH);
 
-      // Crisp border
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(bx, y, barW, barH);
 
-      // Name + Round Win Pips
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 15px "Arial Black", sans-serif';
+      // Guard bar right underneath HP
+      const gw = (f.guard / 100) * (barW * 0.45);
+      ctx.fillStyle = 'rgba(165, 243, 252, 0.7)';
+      if (i === 0) ctx.fillRect(bx + barW - gw, y + barH + 3, gw, 4);
+      else ctx.fillRect(bx, y + barH + 3, gw, 4);
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
       ctx.textAlign = i === 0 ? 'left' : 'right';
-      ctx.fillText(names[i].slice(0, 11), i === 0 ? bx : bx + barW, y + 46);
+      ctx.fillText(names[i].slice(0, 11), i === 0 ? bx : bx + barW, y + 38);
 
       for (let w = 0; w < WINS_NEEDED; w++) {
-        const px = i === 0 ? bx + barW - 14 - w * 24 : bx + 14 + w * 24;
-        ctx.fillStyle = w < s.scores[i] ? '#FFD600' : '#333';
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(px, y + 45, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        const px = i === 0 ? bx + barW - 10 - w * 18 : bx + 10 + w * 18;
+        ctx.fillStyle = w < s.scores[i] ? '#FFD600' : '#1E293B';
+        ctx.strokeStyle = '#FFD600';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(px - 5, y + 33, 10, 10);
+        ctx.strokeRect(px - 5, y + 33, 10, 10);
       }
     }
   }

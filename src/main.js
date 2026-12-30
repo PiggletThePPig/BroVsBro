@@ -57,12 +57,17 @@ const ui = {
 
   canvas: $('game-canvas'),
   splashOverlay: $('splash-overlay'),
+  slashLeft: $('slash-left'),
+  slashRight: $('slash-right'),
   splashIcon: $('splash-icon'),
   splashTitle: $('splash-title'),
   splashRoundTag: $('splash-round-tag'),
   splashCommand: $('splash-command'),
   splashTagline: $('splash-tagline'),
   splashControls: $('splash-controls'),
+  splashP1Status: $('splash-p1-status'),
+  splashP2Status: $('splash-p2-status'),
+  btnSplashReady: $('btn-splash-ready'),
   splashCountdown: $('splash-countdown'),
   syncOverlay: $('sync-overlay'),
 
@@ -113,7 +118,12 @@ const app = {
   // Active Match
   currentGame: null,
   runner: null,
+  splashActive: false,
+  splashCfg: null,
+  splashReady: [false, false],
+  splashCountdownStarted: false,
   splashTimer: null,
+  botReadyTimer: null,
   autoNextTimer: null,
   pendingLaunch: null,
   emoteTimers: [null, null],
@@ -452,6 +462,37 @@ function bindEvents() {
     }
     returnToLobby();
   });
+
+  // Pre-Game Rules Dual-Ready Button & Keyboard Shortcuts
+  ui.btnSplashReady.addEventListener('click', () => {
+    if (!app.splashActive) return;
+    sound.unlock();
+    const slot = app.sessionMode === 'online' && !app.isHost ? 1 : 0;
+    triggerSplashReady(slot);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!app.splashActive || app.splashCountdownStarted) return;
+    if (e.repeat) return;
+    if (app.sessionMode === 'local') {
+      if (e.code === 'Space' || e.code === 'KeyF') {
+        e.preventDefault();
+        sound.unlock();
+        triggerSplashReady(0);
+      } else if (e.code === 'Enter' || e.code === 'KeyJ' || e.code === 'Numpad1') {
+        e.preventDefault();
+        sound.unlock();
+        triggerSplashReady(1);
+      }
+    } else {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        sound.unlock();
+        const slot = app.sessionMode === 'online' && !app.isHost ? 1 : 0;
+        triggerSplashReady(slot);
+      }
+    }
+  });
 }
 
 function copyText(text, btn, doneLabel) {
@@ -705,7 +746,17 @@ function beginSplashAndGame(cfg) {
   ui.syncOverlay.classList.add('hidden');
   updateNetPill();
 
-  // Populate WarioWare Pre-Game Controls Splash!
+  // Populate Precision Rules & Dual-Slash Ready Splash!
+  app.splashActive = true;
+  app.splashCfg = cfg;
+  app.splashReady = [false, false];
+  app.splashCountdownStarted = false;
+
+  ui.slashLeft.classList.remove('active');
+  ui.slashRight.classList.remove('active');
+  ui.slashLeft.querySelector('.slash-tag').textContent = `${app.names[0].slice(0, 8)} READY`;
+  ui.slashRight.querySelector('.slash-tag').textContent = `${app.names[1].slice(0, 8)} READY`;
+
   ui.splashIcon.textContent = GAME_ICONS[game.id] || '🎮';
   ui.splashTitle.textContent = game.name;
   ui.splashRoundTag.textContent = `GAME #${app.gamesPlayed}`;
@@ -716,36 +767,105 @@ function beginSplashAndGame(cfg) {
     (c) => `<div class="ctrl-pill"><span class="keycap">${c.keys}</span><span class="ctrl-lbl">${c.label}</span></div>`
   ).join('');
   if (app.sessionMode === 'local') {
-    controlsHtml += `<div class="ctrl-pill"><span class="keycap">P1: WASD+SPACE/SHIFT</span><span class="ctrl-lbl">vs</span><span class="keycap">P2: ARROWS+J/K</span></div>`;
+    controlsHtml += `<div class="ctrl-pill"><span class="keycap">P1: SPACE / F</span><span class="ctrl-lbl">READY</span><span class="keycap">P2: ENTER / J</span></div>`;
   }
   ui.splashControls.innerHTML = controlsHtml;
-  ui.splashCountdown.textContent = '3';
+  ui.splashCountdown.classList.add('hidden');
   ui.splashOverlay.classList.remove('hidden');
+  updateSplashReadyUI();
 
-  // Render preview frame 0 behind splash
+  // Render preview frame 0 behind rules splash
   const previewState = game.init(cfg.seed);
   renderGameFrame(game, previewState);
-
   sound.playJingleStart();
 
+  // In VS Bot mode, Bro-Bot slashes ready shortly after rules open!
+  if (app.sessionMode === 'bot') {
+    app.botReadyTimer = setTimeout(() => {
+      if (app.splashActive && !app.splashReady[1]) {
+        applySplashReady(1);
+      }
+    }, 550);
+  }
+}
+
+function triggerSplashReady(slot) {
+  if (!app.splashActive || app.splashReady[slot]) return;
+  applySplashReady(slot);
+  if (app.sessionMode === 'online' && net.connected) {
+    net.sendReliable({ t: 'splash_ready', slot });
+  }
+}
+
+function applySplashReady(slot) {
+  if (!app.splashActive || app.splashReady[slot]) return;
+  app.splashReady[slot] = true;
+  sound.playClang();
+
+  // Trigger dramatic blue (left) or red (right) slash animation!
+  const slashEl = slot === 0 ? ui.slashLeft : ui.slashRight;
+  slashEl.classList.remove('active');
+  void slashEl.offsetWidth; // force crisp animation restart
+  slashEl.classList.add('active');
+
+  updateSplashReadyUI();
+
+  if (app.splashReady[0] && app.splashReady[1] && !app.splashCountdownStarted) {
+    if (app.sessionMode === 'online') {
+      if (app.isHost) {
+        net.sendReliable({ t: 'splash_go', seed: app.splashCfg.seed });
+        startPostReadyCountdown();
+      }
+    } else {
+      startPostReadyCountdown();
+    }
+  }
+}
+
+function updateSplashReadyUI() {
+  const r0 = app.splashReady[0];
+  const r1 = app.splashReady[1];
+  ui.splashP1Status.textContent = `${app.names[0].slice(0, 9)} · ${r0 ? 'READY ✓' : 'WAITING'}`;
+  ui.splashP2Status.textContent = `${app.names[1].slice(0, 9)} · ${r1 ? 'READY ✓' : 'WAITING'}`;
+  ui.splashP1Status.classList.toggle('is-ready', r0);
+  ui.splashP2Status.classList.toggle('is-ready', r1);
+
+  const mySlot = app.sessionMode === 'online' && !app.isHost ? 1 : 0;
+  const mineReady = app.splashReady[mySlot];
+  ui.btnSplashReady.classList.toggle('is-ready', mineReady);
+  if (app.sessionMode === 'local') {
+    ui.btnSplashReady.textContent = r0 && r1 ? 'LOCKED IN!' : 'P1: SPACE · P2: ENTER';
+  } else {
+    ui.btnSplashReady.textContent = mineReady ? 'READY! ✓' : 'PRESS SPACE TO READY';
+  }
+}
+
+function startPostReadyCountdown() {
+  if (!app.splashActive || app.splashCountdownStarted) return;
+  app.splashCountdownStarted = true;
+  const cfg = app.splashCfg;
+  const game = app.currentGame;
+
+  ui.splashCountdown.classList.remove('hidden');
   let step = 0;
   const beats = ['3', '2', '1', 'GO!!'];
+  ui.splashCountdown.textContent = beats[0];
+  sound.playBeep(false);
+
   app.splashTimer = setInterval(() => {
     step++;
     if (step < beats.length) {
       ui.splashCountdown.textContent = beats[step];
-      if (step === 3) {
-        sound.playGo();
-      } else {
-        sound.playBeep(false);
-      }
+      if (step === 3) sound.playGo();
+      else sound.playBeep(false);
     } else {
       clearInterval(app.splashTimer);
       app.splashTimer = null;
+      app.splashActive = false;
       ui.splashOverlay.classList.add('hidden');
       startRollbackMatch(game, cfg.seed, cfg.delay || 0);
     }
-  }, 520);
+  }, 360);
 }
 
 function startRollbackMatch(game, seed, delay) {
@@ -821,7 +941,11 @@ function clearAutoNext() {
 
 function stopMatchLoop() {
   if (app.splashTimer) { clearInterval(app.splashTimer); app.splashTimer = null; }
+  if (app.botReadyTimer) { clearTimeout(app.botReadyTimer); app.botReadyTimer = null; }
   clearAutoNext();
+  app.splashActive = false;
+  app.splashCfg = null;
+  app.splashCountdownStarted = false;
   app.runner = null;
   app.pendingLaunch = null;
   ui.splashOverlay.classList.add('hidden');
@@ -884,6 +1008,22 @@ function handleNetMessage(msg) {
       const p = app.pendingLaunch;
       app.pendingLaunch = null;
       beginSplashAndGame(p);
+    }
+    return;
+  }
+
+  if (msg.t === 'splash_ready') {
+    applySplashReady(msg.slot === 0 ? 0 : 1);
+    return;
+  }
+
+  if (msg.t === 'splash_go' && !app.isHost) {
+    if (app.splashActive) {
+      app.splashReady = [true, true];
+      ui.slashLeft.classList.add('active');
+      ui.slashRight.classList.add('active');
+      updateSplashReadyUI();
+      startPostReadyCountdown();
     }
     return;
   }

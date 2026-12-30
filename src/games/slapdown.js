@@ -1,28 +1,33 @@
-// SLAP DOWN — Mario Party Jamboree-Style Slapping Mind-Game!
-// Winding up leaves you WIDE OPEN; Dodging makes your rival whiff hard; Feinting baits their Dodge!
+// SLAP DOWN — Pure Mario Party Jamboree-Style Slapping Duel!
+// Crystal-clear 2-button mind game:
+//   HOLD [SPACE] to cock your hand back (you are OPEN!) -> RELEASE to whip a slap across the SLAP LINE!
+//   PRESS [S / SHIFT] to DUCK underneath the SLAP LINE! Dodge a slap -> instant counter window on their whiff!
 
-import { nextRand } from '../engine/detMath.js';
 import { BTN, LOGICAL_W, LOGICAL_H, justPressed } from '../engine/input.js';
 import { P_COLORS, drawBroHead, drawComicBg, drawScoreHeader } from '../engine/juice.js';
 
 const MAX_HP = 5;
-const WINDUP_FRAMES = 14;
-const SLAP_ACTIVE = 4;
-const SLAP_RECOVER = 11;
-const WHIFF_FRAMES = 34;
-const DODGE_FRAMES = 17;
-const DODGE_RECOVER = 16;
-const FEINT_FRAMES = 10;
+const MIN_WINDUP = 13;    // Minimum telegraph before release fires
+const MAX_HOLD = 66;      // Auto-fires if held ~1.1s
+const SLAP_ACTIVE = 4;    // Active horizontal sweep frames
+const SLAP_RECOVER = 10;
+const WHIFF_STUN = 36;    // Long unmistakable stun if dodged!
+const DUCK_FRAMES = 18;   // Clean duck underneath the slap line
+const DUCK_RECOVER = 15;  // Vulnerable stand-up recovery if you ducked too early!
+
+const STAGE_Y = 420;
+const SLAP_LINE_Y = 238;  // Exact visual & gameplay height of every slap!
 
 function makeSlapper(slot) {
   return {
     slot,
     hp: MAX_HP,
-    phase: 'idle', // idle | windup | slap | recover | whiff | dodge | dodgeRecover | feint | hurt
+    phase: 'idle', // idle | windup | slap | recover | whiff | duck | duckRecover | hurt
     timer: 0,
-    slapConnected: false,
-    perfectDodge: false,
-    cheekMark: 0,
+    holdTicks: 0,
+    slapHit: false,
+    perfectDuck: false,
+    cheekFlash: 0,
     prevBits: 0
   };
 }
@@ -30,13 +35,12 @@ function makeSlapper(slot) {
 export const slapdown = {
   id: 'slapdown',
   name: 'SLAP DOWN',
-  command: "SLAP 'EM!",
-  tagline: 'Slap winds up & leaves you open! Dodge to punish, Feint to bait!',
+  command: 'HOLD, SLAP, DUCK!',
+  tagline: 'HOLD SPACE to wind up & bait, RELEASE to slap across the line! Press S/SHIFT to DUCK under slaps!',
   accent: '#FF3B5C',
   controls: [
-    { keys: 'SPACE', label: 'Slap (Vulnerable Windup!)' },
-    { keys: 'S / SHIFT', label: 'Lean-Back Dodge' },
-    { keys: 'A / D / E', label: 'Feint / Fakeout' }
+    { keys: 'HOLD / RELEASE SPACE', label: 'Windup & Slap (Open while charging!)' },
+    { keys: 'S / SHIFT', label: 'Duck Under Slap Line' }
   ],
   usesPointer: false,
 
@@ -62,49 +66,69 @@ export const slapdown = {
 
     const inputs = [in0, in1];
 
-    // 1. Advance timers & handle transitions
+    // 1. Update phases & inputs
     for (let i = 0; i < 2; i++) {
       const b = s.bros[i];
       const bits = inputs[i].b;
       const prev = b.prevBits;
       b.prevBits = bits;
-      if (b.cheekMark > 0) b.cheekMark--;
+      if (b.cheekFlash > 0) b.cheekFlash--;
 
-      if (b.phase !== 'idle') {
+      const slapHeld = (bits & BTN.ACT1) !== 0;
+      const slapTap = justPressed(bits, prev, BTN.ACT1);
+      const duckTap = justPressed(bits, prev, BTN.ACT2 | BTN.DOWN);
+
+      if (b.phase === 'idle') {
+        if (slapTap) {
+          b.phase = 'windup';
+          b.holdTicks = 0;
+          b.timer = MIN_WINDUP;
+          events.push({ id: `sd-wu-${s.tick}-${i}`, type: 'feint' });
+        } else if (duckTap) {
+          b.phase = 'duck';
+          b.timer = DUCK_FRAMES;
+          b.perfectDuck = false;
+          events.push({ id: `sd-dk-${s.tick}-${i}`, type: 'whoosh' });
+        }
+      } else if (b.phase === 'windup') {
+        b.holdTicks++;
+        // Fire slap once minimum windup elapsed AND player released SPACE (or hit max hold!)
+        if ((b.holdTicks >= MIN_WINDUP && !slapHeld) || b.holdTicks >= MAX_HOLD) {
+          b.phase = 'slap';
+          b.timer = SLAP_ACTIVE;
+          b.slapHit = false;
+          events.push({ id: `sd-sw-${s.tick}-${i}`, type: 'whoosh' });
+        }
+      } else {
         b.timer--;
         if (b.timer <= 0) {
-          if (b.phase === 'windup') {
-            b.phase = 'slap';
-            b.timer = SLAP_ACTIVE;
-            b.slapConnected = false;
-            events.push({ id: `sd-wh-${s.tick}-${i}`, type: 'whoosh' });
-          } else if (b.phase === 'slap') {
-            if (!b.slapConnected) {
-              // Missed completely (opponent dodged!) -> BIG vulnerable whiff!
+          if (b.phase === 'slap') {
+            if (!b.slapHit) {
+              // Missed because opponent ducked underneath! Huge punish window!
               b.phase = 'whiff';
-              b.timer = WHIFF_FRAMES;
+              b.timer = WHIFF_STUN;
               events.push({
                 id: `sd-wf-${s.tick}-${i}`,
                 type: 'fakeout',
-                popup: 'WHIFF!!',
-                x: i === 0 ? 350 : 610,
-                y: 170,
-                color: '#FFE600',
-                scale: 0.95
+                popup: 'WHIFF! PUNISH!',
+                x: i === 0 ? 340 : 620,
+                y: 155,
+                color: '#FFD600'
               });
             } else {
               b.phase = 'recover';
               b.timer = SLAP_RECOVER;
             }
-          } else if (b.phase === 'dodge') {
-            if (b.perfectDodge) {
-              // Successful dodge skips recovery so you can immediately punish!
-              b.perfectDodge = false;
+          } else if (b.phase === 'duck') {
+            if (b.perfectDuck) {
+              // Dodged a real slap -> instant cancel into idle for counter-slap!
+              b.perfectDuck = false;
               b.phase = 'idle';
               b.timer = 0;
             } else {
-              b.phase = 'dodgeRecover';
-              b.timer = DODGE_RECOVER;
+              // Ducked too early against nothing/hold -> brief vulnerable rise!
+              b.phase = 'duckRecover';
+              b.timer = DUCK_RECOVER;
             }
           } else {
             b.phase = 'idle';
@@ -112,107 +136,81 @@ export const slapdown = {
           }
         }
       }
-
-      if (b.phase === 'idle') {
-        const slapTap = justPressed(bits, prev, BTN.ACT1);
-        const dodgeTap = justPressed(bits, prev, BTN.ACT2 | BTN.DOWN);
-        const feintTap = justPressed(bits, prev, BTN.ACT3 | BTN.LEFT | BTN.RIGHT);
-
-        if (slapTap) {
-          b.phase = 'windup';
-          b.timer = WINDUP_FRAMES;
-          events.push({ id: `sd-wu-${s.tick}-${i}`, type: 'feint' });
-        } else if (dodgeTap) {
-          b.phase = 'dodge';
-          b.timer = DODGE_FRAMES;
-          b.perfectDodge = false;
-          events.push({ id: `sd-dg-${s.tick}-${i}`, type: 'whoosh' });
-        } else if (feintTap) {
-          b.phase = 'feint';
-          b.timer = FEINT_FRAMES;
-          events.push({ id: `sd-fn-${s.tick}-${i}`, type: 'feint' });
-        }
-      }
     }
 
-    // 2. Resolve Active Slaps!
+    // 2. Resolve Active Slaps along SLAP_LINE_Y!
     const b0 = s.bros[0];
     const b1 = s.bros[1];
-    const s0Active = b0.phase === 'slap' && !b0.slapConnected;
-    const s1Active = b1.phase === 'slap' && !b1.slapConnected;
+    const a0 = b0.phase === 'slap' && !b0.slapHit;
+    const a1 = b1.phase === 'slap' && !b1.slapHit;
 
-    if (s0Active && s1Active) {
-      // Simultaneous slap clash!
-      b0.slapConnected = true;
-      b1.slapConnected = true;
-      b0.phase = 'recover'; b0.timer = 14;
-      b1.phase = 'recover'; b1.timer = 14;
-      s.hitstop = 7;
+    if (a0 && a1) {
+      b0.slapHit = true; b1.slapHit = true;
+      b0.phase = 'recover'; b0.timer = 12;
+      b1.phase = 'recover'; b1.timer = 12;
+      s.hitstop = 6;
       events.push({
         id: `sd-cl-${s.tick}`,
         type: 'clang',
-        popup: 'HIGH-FIVE CLASH!',
+        popup: 'CLASH!',
         x: LOGICAL_W / 2,
-        y: 200,
+        y: SLAP_LINE_Y - 30,
         color: '#FFD600',
-        shake: 10,
-        burst: 22
+        shake: 7,
+        burst: 14,
+        ring: 32
       });
     } else {
       for (let i = 0; i < 2; i++) {
         const atk = s.bros[i];
         const def = s.bros[1 - i];
-        if (atk.phase === 'slap' && !atk.slapConnected) {
-          if (def.phase === 'dodge') {
-            // Dodged! Grant instant counter window to defender while attacker whiffs!
-            def.perfectDodge = true;
+        if (atk.phase === 'slap' && !atk.slapHit) {
+          if (def.phase === 'duck') {
+            // Slap visibly sails OVER ducking head!
+            def.perfectDuck = true;
             if (def.timer > 4) def.timer = 4;
             if (atk.timer === SLAP_ACTIVE) {
               events.push({
-                id: `sd-mx-${s.tick}-${i}`,
+                id: `sd-ev-${s.tick}-${i}`,
                 type: 'dash',
-                popup: 'DODGED!!',
-                x: def.slot === 0 ? 310 : 650,
-                y: 165,
-                color: '#00FFAA',
-                scale: 1.05
+                popup: 'DUCKED!',
+                x: def.slot === 0 ? 330 : 630,
+                y: SLAP_LINE_Y - 35,
+                color: '#00F5A0'
               });
             }
           } else {
-            // HIT!
-            atk.slapConnected = true;
-            const isCounter = def.phase === 'windup' || def.phase === 'whiff' || def.phase === 'dodgeRecover';
-            const dmg = isCounter ? 2 : 1;
+            atk.slapHit = true;
+            const isPunish = def.phase === 'windup' || def.phase === 'whiff' || def.phase === 'duckRecover';
+            const dmg = isPunish ? 2 : 1;
             const label = def.phase === 'windup'
-              ? 'COUNTER SLAP!!'
+              ? 'COUNTER! -2'
               : def.phase === 'whiff'
-                ? 'WHIFF PUNISH!!'
-                : def.phase === 'dodgeRecover'
-                  ? 'BAITED!!'
-                  : 'SLAP!!';
+                ? 'PUNISH! -2'
+                : def.phase === 'duckRecover'
+                  ? 'BAITED! -2'
+                  : 'SLAP! -1';
             def.hp = Math.max(0, def.hp - dmg);
             def.phase = 'hurt';
-            def.timer = isCounter ? 26 : 18;
-            def.cheekMark = 120;
-            s.hitstop = isCounter ? 10 : 6;
+            def.timer = isPunish ? 24 : 16;
+            def.cheekFlash = 45;
+            s.hitstop = isPunish ? 9 : 5;
             events.push({
               id: `sd-ht-${s.tick}-${i}`,
-              type: isCounter ? 'bigSlap' : 'slap',
+              type: isPunish ? 'bigSlap' : 'slap',
               popup: label,
-              x: def.slot === 0 ? 340 : 620,
-              y: 180,
-              color: isCounter ? '#FFD600' : P_COLORS[i].main,
-              scale: isCounter ? 1.25 : 1.05,
-              shake: isCounter ? 15 : 9,
-              flash: isCounter ? 0.4 : 0.2,
-              flashColor: '#FFFFFF',
-              burst: isCounter ? 28 : 16,
-              speed: isCounter ? 10 : 7
+              x: def.slot === 0 ? 350 : 610,
+              y: SLAP_LINE_Y - 40,
+              color: isPunish ? '#FFD600' : P_COLORS[i].main,
+              shake: isPunish ? 12 : 7,
+              flash: isPunish ? 0.25 : 0.12,
+              burst: isPunish ? 20 : 12,
+              ring: isPunish ? 46 : 28
             });
 
             if (def.hp <= 0) {
               s.winner = i + 1;
-              s.winReason = isCounter ? 'DEVASTATING COUNTER SLAP KO!' : 'SLAPPED INTO NEXT WEEK!';
+              s.winReason = isPunish ? 'CLEAN COUNTER-SLAP KO!' : 'SLAP CHAMPION!';
               events.push({ id: `sd-win-${s.tick}`, type: 'win' });
             }
           }
@@ -225,259 +223,219 @@ export const slapdown = {
     const me = s.bros[slot];
     const foe = s.bros[1 - slot];
     let b = 0;
-    if (me.phase !== 'idle') return { b: 0, ax: 0, ay: 0 };
 
-    // React to opponent windup ONCE at frame 6 (50% read rate, fair & human-like)
-    if (foe.phase === 'windup' && foe.timer === 6) {
-      if (((s.tick + slot * 13 + s.rng) >>> 0) % 10 < 5) b |= BTN.ACT2;
-    } else if (foe.phase === 'whiff' || foe.phase === 'dodgeRecover') {
-      // Punish!
+    if (me.phase === 'windup') {
+      // Vary hold time to bait opponent!
+      const desiredHold = MIN_WINDUP + (((s.rng + slot * 19 + me.hp * 11) >>> 0) % 28);
+      if (me.holdTicks < desiredHold && foe.phase !== 'whiff' && foe.phase !== 'duckRecover') {
+        b |= BTN.ACT1; // keep holding
+      }
+      return { b, ax: 480, ay: 270 };
+    }
+
+    if (me.phase !== 'idle') return { b: 0, ax: 480, ay: 270 };
+
+    // Punish whiff or duck recovery instantly!
+    if (foe.phase === 'whiff' || foe.phase === 'duckRecover') {
       b |= BTN.ACT1;
+    } else if (foe.phase === 'windup' && foe.holdTicks === 10) {
+      // React to windup ~50% of the time
+      if (((s.tick + slot * 13 + s.rng) >>> 0) % 10 < 5) b |= BTN.ACT2;
     } else if (foe.phase === 'idle') {
-      const r = ((s.tick * 37 + slot * 53 + s.rng) >>> 0) % 100;
-      if (r < 4) b |= BTN.ACT1;
-      else if (r === 5 || r === 6) b |= BTN.ACT3; // cheeky feint!
+      const r = ((s.tick * 31 + slot * 47 + s.rng) >>> 0) % 90;
+      if (r < 3) b |= BTN.ACT1;
     }
     return { b, ax: 480, ay: 270 };
   },
 
   render(ctx, s, _localSlot, names) {
-    // Game-show spotlight arena!
-    drawComicBg(ctx, '#4B1248', '#5E185A', s.tick);
+    drawComicBg(ctx, '#120F24', 'rgba(255,255,255,0.035)', s.tick);
 
-    // Stage spotlights
+    // Stage floor
+    ctx.fillStyle = '#1E243D';
+    ctx.fillRect(100, STAGE_Y, LOGICAL_W - 200, LOGICAL_H - STAGE_Y);
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(100, STAGE_Y, LOGICAL_W - 200, LOGICAL_H - STAGE_Y);
+
+    // EXACT HORIZONTAL SLAP LINE (crystal clear visual plane: duck below it to dodge!)
     ctx.save();
-    for (const sx of [290, 670]) {
-      const grad = ctx.createRadialGradient(sx, 290, 20, sx, 290, 240);
-      grad.addColorStop(0, 'rgba(255, 240, 150, 0.28)');
-      grad.addColorStop(1, 'rgba(255, 240, 150, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-    }
-    ctx.restore();
-
-    // Podium / Boxing Stage
-    ctx.fillStyle = '#FF9F1C';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(255, 214, 0, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.roundRect(120, 415, 720, 140, 24);
-    ctx.fill();
-    ctx.stroke();
-
-    // Center duel line
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([10, 8]);
-    ctx.beginPath();
-    ctx.moveTo(LOGICAL_W / 2, 415);
-    ctx.lineTo(LOGICAL_W / 2, 540);
+    ctx.moveTo(150, SLAP_LINE_Y);
+    ctx.lineTo(LOGICAL_W - 150, SLAP_LINE_Y);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255, 214, 0, 0.65)';
+    ctx.font = '700 11px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('--- SLAP LINE (DUCK BELOW TO DODGE!) ---', LOGICAL_W / 2, SLAP_LINE_Y - 10);
+    ctx.restore();
 
-    // Draw both slappers (draw slapping player on top!)
+    // Draw slappers (slapping player on top!)
     const order = s.bros[0].phase === 'slap' ? [1, 0] : [0, 1];
     for (const i of order) {
-      this._drawBroSlapper(ctx, s.bros[i], s.tick);
+      this._drawSlapper(ctx, s.bros[i], s.tick);
     }
 
-    // Score & HP hearts header
-    drawScoreHeader(ctx, s.bros[0].hp, s.bros[1].hp, 'HP LEFT', names);
+    drawScoreHeader(ctx, s.bros[0].hp, s.bros[1].hp, 'HP', names);
 
-    // Visual Heart Bars
+    // Clean HP Pips
     for (let i = 0; i < 2; i++) {
       const hp = s.bros[i].hp;
       for (let h = 0; h < MAX_HP; h++) {
-        const hx = i === 0 ? 110 + h * 36 : LOGICAL_W - 110 - h * 36;
-        const hy = 92;
-        ctx.save();
-        ctx.translate(hx, hy);
-        ctx.fillStyle = h < hp ? P_COLORS[i].main : '#2A1D35';
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        if (h < hp) {
-          ctx.fillStyle = '#FFF';
-          ctx.beginPath();
-          ctx.arc(-4, -4, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+        const hx = i === 0 ? 130 + h * 30 : LOGICAL_W - 130 - h * 30;
+        ctx.fillStyle = h < hp ? P_COLORS[i].main : '#1E243D';
+        ctx.strokeStyle = h < hp ? '#FFFFFF' : '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(hx - 10, 68, 20, 10);
+        ctx.strokeRect(hx - 10, 68, 20, 10);
       }
     }
   },
 
-  _drawBroSlapper(ctx, b, tick) {
+  _drawSlapper(ctx, b, tick) {
     const c = P_COLORS[b.slot];
     const dir = b.slot === 0 ? 1 : -1;
     const baseX = b.slot === 0 ? 355 : 605;
-    const baseY = 418;
 
-    let lean = 0;
+    // Head height cleanly drops BELOW SLAP_LINE_Y when ducking!
+    let headY = SLAP_LINE_Y;
+    let bodyTopY = SLAP_LINE_Y + 34;
     let xOff = 0;
-    let squashX = 1;
-    let squashY = 1;
     let expr = 'hype';
-    let badge = '';
-    let badgeColor = '#FFD600';
 
-    if (b.phase === 'windup' || b.phase === 'feint') {
-      lean = -dir * 0.24;
-      xOff = -dir * 16;
+    if (b.phase === 'duck') {
+      headY = SLAP_LINE_Y + 86; // Unmistakably way below the slap line!
+      bodyTopY = headY + 30;
+      expr = 'smug';
+    } else if (b.phase === 'duckRecover') {
+      headY = SLAP_LINE_Y + 26;
+      bodyTopY = headY + 32;
+    } else if (b.phase === 'windup') {
+      xOff = -dir * 18;
       expr = 'angry';
-      if (b.phase === 'windup') {
-        badge = 'OPEN!!';
-        badgeColor = '#FF595E';
-      }
     } else if (b.phase === 'slap') {
-      lean = dir * 0.34;
-      xOff = dir * 48;
-      squashX = 1.18;
-      squashY = 0.9;
+      xOff = dir * 32;
       expr = 'angry';
     } else if (b.phase === 'whiff') {
-      lean = dir * 0.42;
-      xOff = dir * 32;
+      xOff = dir * 28;
+      headY = SLAP_LINE_Y + 12;
       expr = 'dizzy';
-      badge = 'STUNNED! HIT EM!';
-      badgeColor = '#FFD600';
-    } else if (b.phase === 'dodge') {
-      lean = -dir * 0.52;
-      xOff = -dir * 70;
-      squashX = 0.9;
-      squashY = 1.08;
-      expr = 'smug';
-    } else if (b.phase === 'dodgeRecover') {
-      lean = -dir * 0.22;
-      xOff = -dir * 26;
-      expr = 'hype';
-      badge = 'RECOVERING!';
-      badgeColor = '#FF9F1C';
     } else if (b.phase === 'hurt') {
-      lean = -dir * 0.44;
-      xOff = -dir * 38 + Math.sin(tick * 1.9) * 9;
-      squashX = 0.78;
-      squashY = 1.24;
+      xOff = -dir * 32 + Math.sin(tick * 2.1) * 6;
       expr = 'hurt';
     }
 
-    ctx.save();
-    ctx.translate(baseX + xOff, baseY);
-    ctx.rotate(lean);
+    const cx = baseX + xOff;
 
-    // Body torso
+    ctx.save();
+    // Sleek precision torso
     ctx.fillStyle = c.dark;
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = c.main;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(-42, -135, 84, 138, 26);
+    ctx.roundRect(cx - 32, bodyTopY, 64, STAGE_Y - bodyTopY, 6);
     ctx.fill();
     ctx.stroke();
 
-    // Head
-    drawBroHead(ctx, 0, -175, 52, b.slot, {
-      facing: dir,
-      expr,
-      squashX,
-      squashY
-    });
+    // Head centered right on SLAP_LINE_Y when standing, way below when ducking!
+    drawBroHead(ctx, cx, headY, 32, b.slot, { facing: dir, expr });
 
-    // Red Slap Handprint on cheek!
-    if (b.cheekMark > 0) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.85, b.cheekMark / 60);
-      ctx.fillStyle = '#FF1E42';
+    // Impact cheek flash
+    if (b.cheekFlash > 0) {
+      ctx.fillStyle = `rgba(255, 40, 75, ${b.cheekFlash / 60})`;
+      ctx.fillRect(cx + dir * 4, headY - 12, dir * 18, 24);
+    }
+
+    // Arm & Slap Hand
+    let handX = cx + dir * 40;
+    let handY = bodyTopY + 32;
+    let handR = 16;
+
+    if (b.phase === 'windup') {
+      const chargePct = Math.min(1, b.holdTicks / MAX_HOLD);
+      const readyToRelease = b.holdTicks >= MIN_WINDUP;
+      handX = cx - dir * (68 + chargePct * 26);
+      handY = SLAP_LINE_Y;
+      handR = 22;
+
+      // Giant unmistakable Mario Party telegraph ring & ! alert!
+      ctx.strokeStyle = readyToRelease ? '#FF3B5C' : '#FFD600';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.ellipse(dir * 16, -158, 16, 12, dir * 0.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+      ctx.arc(handX, handY, 32, -Math.PI / 2, -Math.PI / 2 + chargePct * Math.PI * 2);
+      ctx.stroke();
 
-    // Dizzy stars on whiff
-    if (b.phase === 'whiff') {
-      for (let k = 0; k < 3; k++) {
-        const ang = tick * 0.16 + k * 2.09;
-        const sx = Math.cos(ang) * 48;
-        const sy = -242 + Math.sin(ang) * 12;
-        ctx.fillStyle = '#FFD600';
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(sx, sy, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Giant Slap Glove!
-    let handX = dir * 42;
-    let handY = -100;
-    let handR = 26;
-    if (b.phase === 'windup' || b.phase === 'feint') {
-      handX = -dir * 92;
-      handY = -158;
-      handR = 32;
-      // Telegraph gleam!
-      if (b.phase === 'windup' && b.timer < 12) {
-        ctx.strokeStyle = '#FFD600';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(handX, handY, 42 + (12 - b.timer) * 1.4, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      // Pulsing "!" right above hand so rival clearly sees incoming slap!
+      ctx.fillStyle = readyToRelease ? '#FF3B5C' : '#FFD600';
+      ctx.font = '900 32px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(readyToRelease ? '!' : '...', handX, handY - 40);
     } else if (b.phase === 'slap') {
-      handX = dir * 168;
-      handY = -168;
-      handR = 44;
-      // Motion swoosh arc
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 14;
-      ctx.lineCap = 'round';
+      handX = cx + dir * 195;
+      handY = SLAP_LINE_Y;
+      handR = 24;
+      // Exact horizontal slap slash beam right along SLAP_LINE_Y!
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillRect(Math.min(cx, handX), SLAP_LINE_Y - 14, Math.abs(handX - cx), 28);
+      ctx.strokeStyle = c.main;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, -155, 145, dir === 1 ? -1.1 : Math.PI - 0.1, dir === 1 ? 0.1 : Math.PI + 1.1);
+      ctx.moveTo(cx, SLAP_LINE_Y);
+      ctx.lineTo(handX, SLAP_LINE_Y);
       ctx.stroke();
     } else if (b.phase === 'whiff') {
-      handX = dir * 105;
-      handY = -80;
+      handX = cx + dir * 82;
+      handY = SLAP_LINE_Y + 42;
     }
 
-    // Arm line
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 16;
+    // Crisp articulated arm
+    ctx.strokeStyle = c.main;
+    ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(0, -108);
+    ctx.moveTo(cx, bodyTopY + 18);
     ctx.lineTo(handX, handY);
     ctx.stroke();
-    ctx.strokeStyle = c.main;
-    ctx.lineWidth = 8;
-    ctx.stroke();
 
-    // Oversized cartoon slap glove
-    ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 5;
+    // Clean precision glove
+    ctx.fillStyle = b.phase === 'windup' ? '#FFD600' : '#FFFFFF';
+    ctx.strokeStyle = '#090B14';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(handX, handY, handR, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.restore();
-
-    // Vulnerability / Status tag above head
-    if (badge) {
-      ctx.save();
-      ctx.font = '900 18px "Arial Black", sans-serif';
+    // Clear State Bar above head (ZERO ambiguity!)
+    if (b.phase === 'whiff') {
+      const pct = b.timer / WHIFF_STUN;
+      ctx.fillStyle = '#090B14';
+      ctx.fillRect(cx - 44, 154, 88, 10);
+      ctx.fillStyle = '#FFD600';
+      ctx.fillRect(cx - 44, 154, 88 * pct, 10);
+      ctx.strokeStyle = '#FFD600';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - 44, 154, 88, 10);
+      ctx.fillStyle = '#FFD600';
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
       ctx.textAlign = 'center';
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = '#111';
-      ctx.strokeText(badge, baseX + xOff, 140);
-      ctx.fillStyle = badgeColor;
-      ctx.fillText(badge, baseX + xOff, 140);
-      ctx.restore();
+      ctx.fillText('STUNNED — HIT NOW!', cx, 146);
+    } else if (b.phase === 'windup') {
+      ctx.fillStyle = b.holdTicks >= MIN_WINDUP ? '#FF3B5C' : '#FFD600';
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.holdTicks >= MIN_WINDUP ? 'READY TO SLAP! (OPEN)' : 'WINDING UP...', cx, 146);
+    } else if (b.phase === 'duck') {
+      ctx.fillStyle = '#00F5A0';
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DUCKING (SAFE)', cx, SLAP_LINE_Y + 46);
     }
+
+    ctx.restore();
   }
 };

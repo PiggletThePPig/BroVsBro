@@ -1,5 +1,4 @@
-// TRON BROS — Crisp Neon Light-Cycle Trail Battle w/ 1-Turn Buffer & Turbo Boost!
-// Cut off your opponent, leave solid neon walls, don't crash! Best of 3!
+// TRON BROS — Razor-Sharp Neon Light-Cycle Grid Battle w/ 1-Turn Buffer & Turbo Boost!
 
 import { BTN, LOGICAL_W, LOGICAL_H } from '../engine/input.js';
 import { P_COLORS, drawScoreHeader, drawRoundBanner } from '../engine/juice.js';
@@ -9,13 +8,13 @@ const GW = 72;
 const GH = 36;
 const OX = (LOGICAL_W - GW * CELL) / 2;
 const OY = 76;
-const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // 0:R, 1:D, 2:L, 3:U
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const WINS_NEEDED = 2;
 
 function makeCycle(slot) {
   return {
     slot,
-    x: slot === 0 ? 14 : GW - 15,
+    x: slot === 0 ? 12 : GW - 13,
     y: Math.floor(GH / 2),
     dir: slot === 0 ? 0 : 2,
     queuedDir: -1,
@@ -31,7 +30,7 @@ export const tronbros = {
   id: 'tronbros',
   name: 'TRON BROS',
   command: 'CUT EM OFF!',
-  tagline: 'Leave neon light walls & trap your rival! Hold SPACE for Turbo Boost! Best of 3!',
+  tagline: 'Leave solid light walls & trap your rival! Hold SPACE for Turbo Boost! Best of 3!',
   accent: '#00F5D4',
   controls: [
     { keys: 'WASD / ARROWS', label: 'Sharp 90° Turn' },
@@ -90,14 +89,12 @@ export const tronbros = {
 
     const inputs = [in0, in1];
 
-    // Read crisp directional input with 1-turn buffer (prevents 180 self-crash & drops!)
     for (let i = 0; i < 2; i++) {
       const c = s.cycles[i];
       const bits = inputs[i].b;
       const newBits = bits & ~c.prevBits;
       c.prevBits = bits;
 
-      // Prefer newly pressed direction, else held direction
       const checkDir = (mask) => {
         if (mask & BTN.RIGHT) return 0;
         if (mask & BTN.DOWN) return 1;
@@ -121,7 +118,6 @@ export const tronbros = {
       }
     }
 
-    // Advance cycles on grid (normal: 1 cell per 2 ticks = 30 cells/s, boost: 1 cell per tick = 60 cells/s!)
     const moves = [0, 0];
     for (let i = 0; i < 2; i++) {
       const c = s.cycles[i];
@@ -145,7 +141,6 @@ export const tronbros = {
         nextPos[i] = [c.x + DIRS[c.dir][0], c.y + DIRS[c.dir][1]];
       }
 
-      // Check head-on same-cell collision
       if (nextPos[0] && nextPos[1] && nextPos[0][0] === nextPos[1][0] && nextPos[0][1] === nextPos[1][1]) {
         s.cycles[0].alive = false;
         s.cycles[1].alive = false;
@@ -169,18 +164,18 @@ export const tronbros = {
     const a0 = s.cycles[0].alive;
     const a1 = s.cycles[1].alive;
     if (!a0 || !a1) {
-      s.roundPause = 66;
+      s.roundPause = 62;
       if (!a0 && !a1) {
-        s.roundMsg = 'HEAD-ON CRASH! REPLAY!';
-        events.push({ id: `tr-d2-${s.tick}`, type: 'boom', shake: 12, burst: 28, x: OX + s.cycles[0].x * CELL, y: OY + s.cycles[0].y * CELL, color: '#FFD600', grav: 0 });
+        s.roundMsg = 'HEAD-ON CRASH · REPLAY';
+        events.push({ id: `tr-d2-${s.tick}`, type: 'boom', shake: 8, burst: 18, x: OX + s.cycles[0].x * CELL, y: OY + s.cycles[0].y * CELL, color: '#FFD600', grav: 0 });
       } else if (!a0) {
         s.scores[1]++;
-        s.roundMsg = 'BRO 1 DEREZZED! BRO 2 SCORES!';
-        events.push({ id: `tr-d0-${s.tick}`, type: 'boom', popup: 'DEREZZED!', x: OX + s.cycles[0].x * CELL, y: OY + s.cycles[0].y * CELL, color: P_COLORS[0].main, shake: 12, burst: 26, grav: 0 });
+        s.roundMsg = 'BRO 1 DEREZZED · BRO 2 SCORES';
+        events.push({ id: `tr-d0-${s.tick}`, type: 'boom', popup: 'CRASH!', x: OX + s.cycles[0].x * CELL, y: OY + s.cycles[0].y * CELL, color: P_COLORS[0].main, shake: 9, burst: 18, ring: 32, grav: 0 });
       } else {
         s.scores[0]++;
-        s.roundMsg = 'BRO 2 DEREZZED! BRO 1 SCORES!';
-        events.push({ id: `tr-d1-${s.tick}`, type: 'boom', popup: 'DEREZZED!', x: OX + s.cycles[1].x * CELL, y: OY + s.cycles[1].y * CELL, color: P_COLORS[1].main, shake: 12, burst: 26, grav: 0 });
+        s.roundMsg = 'BRO 2 DEREZZED · BRO 1 SCORES';
+        events.push({ id: `tr-d1-${s.tick}`, type: 'boom', popup: 'CRASH!', x: OX + s.cycles[1].x * CELL, y: OY + s.cycles[1].y * CELL, color: P_COLORS[1].main, shake: 9, burst: 18, ring: 32, grav: 0 });
       }
     }
   },
@@ -188,8 +183,6 @@ export const tronbros = {
   botInput(s, slot) {
     const me = s.cycles[slot];
     const dirToBtn = [BTN.RIGHT, BTN.DOWN, BTN.LEFT, BTN.UP];
-
-    // Look ahead in 3 legal directions (straight, left, right) and pick the one with most free cells!
     const candidates = [me.dir, (me.dir + 1) % 4, (me.dir + 3) % 4];
     let bestDir = me.dir;
     let bestScore = -1;
@@ -204,7 +197,6 @@ export const tronbros = {
         if (cx < 0 || cx >= GW || cy < 0 || cy >= GH || s.grid[cy * GW + cx] !== 0) break;
         open++;
       }
-      // Slight preference to continue straight, plus aggressive intercepting toward foe
       const foe = s.cycles[1 - slot];
       const nextX = me.x + DIRS[d][0];
       const nextY = me.y + DIRS[d][1];
@@ -221,17 +213,16 @@ export const tronbros = {
   },
 
   render(ctx, s, _localSlot, names) {
-    ctx.fillStyle = '#070A16';
+    ctx.fillStyle = '#070A14';
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Neon Grid Arena
-    ctx.fillStyle = '#0B1024';
+    ctx.fillStyle = '#0B1020';
     ctx.strokeStyle = '#00F5D4';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 2;
     ctx.fillRect(OX, OY, GW * CELL, GH * CELL);
     ctx.strokeRect(OX, OY, GW * CELL, GH * CELL);
 
-    ctx.strokeStyle = 'rgba(0, 245, 212, 0.08)';
+    ctx.strokeStyle = 'rgba(0, 245, 212, 0.06)';
     ctx.lineWidth = 1;
     for (let x = 0; x <= GW; x += 4) {
       ctx.beginPath(); ctx.moveTo(OX + x * CELL, OY); ctx.lineTo(OX + x * CELL, OY + GH * CELL); ctx.stroke();
@@ -240,7 +231,6 @@ export const tronbros = {
       ctx.beginPath(); ctx.moveTo(OX, OY + y * CELL); ctx.lineTo(OX + GW * CELL, OY + y * CELL); ctx.stroke();
     }
 
-    // Light Trails
     for (let y = 0; y < GH; y++) {
       for (let x = 0; x < GW; x++) {
         const v = s.grid[y * GW + x];
@@ -250,22 +240,20 @@ export const tronbros = {
       }
     }
 
-    // Cycle Heads
     for (let i = 0; i < 2; i++) {
       const c = s.cycles[i];
       if (!c.alive) continue;
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = P_COLORS[i].main;
-      ctx.lineWidth = 3;
-      ctx.fillRect(OX + c.x * CELL - 2, OY + c.y * CELL - 2, CELL + 4, CELL + 4);
-      ctx.strokeRect(OX + c.x * CELL - 2, OY + c.y * CELL - 2, CELL + 4, CELL + 4);
+      ctx.lineWidth = 2;
+      ctx.fillRect(OX + c.x * CELL - 1, OY + c.y * CELL - 1, CELL + 2, CELL + 2);
+      ctx.strokeRect(OX + c.x * CELL - 1, OY + c.y * CELL - 1, CELL + 2, CELL + 2);
 
-      // Boost Bar in bottom corners
       const bx = i === 0 ? OX : OX + GW * CELL - 140;
-      ctx.fillStyle = '#1D2542';
-      ctx.fillRect(bx, OY + GH * CELL + 8, 140, 10);
+      ctx.fillStyle = '#182238';
+      ctx.fillRect(bx, OY + GH * CELL + 8, 140, 7);
       ctx.fillStyle = P_COLORS[i].accent;
-      ctx.fillRect(bx, OY + GH * CELL + 8, 140 * (c.boost / 100), 10);
+      ctx.fillRect(bx, OY + GH * CELL + 8, 140 * (c.boost / 100), 7);
     }
 
     drawScoreHeader(ctx, s.scores[0], s.scores[1], `FIRST TO ${WINS_NEEDED}`, names);
