@@ -1,0 +1,20 @@
+{
+  "name": "bro-vs-bro",
+  "version": "1.0.0",
+  "description": "Bro Vs Bro - Fast, punchy, WarioWare-style 1v1 competitive browser mini-game collection with deterministic rollback netcode.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "test": "node tests/determinism.test.mjs",
+    "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-itch.ps1",
+    "watch-deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/watch-deploy.ps1"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.4"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

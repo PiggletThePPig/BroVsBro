@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BRO VS BRO — 1v1 Micro-Game Showdown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@600;700&family=Rubik:wght@700;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <!-- Persistent Top Utility Bar -->
+    <header id="topbar">
+      <div class="tb-left">
+        <button id="btn-home-logo" class="logo-chip" title="Back to Home">BRO VS BRO</button>
+        <span id="hud-game-pill" class="pill hidden"></span>
+      </div>
+      <div class="tb-right">
+        <span id="hud-net-pill" class="pill net-pill hidden">OFFLINE</span>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
+        <button id="btn-leave-match" class="mini-btn danger hidden">LOBBY</button>
+      </div>
+    </header>
+
+    <!-- Main Stage Wrapper (fits 16:9 cleanly in itch.io embeds & desktop) -->
+    <main id="stage-wrap">
+      <!-- HOME SCREEN -->
+      <section id="screen-home" class="screen active">
+        <div class="comic-burst-bg"></div>
+        <div class="home-inner">
+          <div class="hero-title-wrap">
+            <div class="hero-tag">⚡ 1V1 COMPETITIVE ROLLBACK SHOWDOWN ⚡</div>
+            <h1 class="hero-title">
+              <span class="t-cyan">BRO</span>
+              <span class="t-vs">VS</span>
+              <span class="t-coral">BRO</span>
+            </h1>
+            <p class="hero-sub">12 fast, fair, WarioWare-style 1v1 mini-games. Zero host advantage. Pure skill.</p>
+          </div>
+
+          <div class="name-row">
+            <label for="input-name">YOUR BRO TAG</label>
+            <input id="input-name" type="text" maxlength="12" placeholder="BRO" autocomplete="off" />
+          </div>
+
+          <div class="entry-grid">
+            <div class="comic-card card-create">
+              <div class="card-badge">ONLINE 1V1</div>
+              <h2>CREATE LOBBY</h2>
+              <p>Get a 4-letter code &amp; invite 1 rival for zero-lag P2P rollback duels!</p>
+              <button id="btn-create-lobby" class="big-btn gold">CREATE ROOM 🚀</button>
+            </div>
+
+            <div class="comic-card card-join">
+              <div class="card-badge cyan">JOIN FRIEND</div>
+              <h2>JOIN LOBBY</h2>
+              <p>Enter your rival's 4-letter room code to jump straight in!</p>
+              <div class="join-row">
+                <input id="input-room-code" type="text" maxlength="6" placeholder="K7XP" autocomplete="off" />
+                <button id="btn-join-lobby" class="big-btn cyan">JOIN!</button>
+              </div>
+              <div id="home-error" class="inline-err"></div>
+            </div>
+
+            <div class="comic-card card-local">
+              <div class="card-badge coral">INSTANT PLAY</div>
+              <h2>SOLO / COUCH</h2>
+              <p>Warm up against CPU Bot or battle 1v1 on the same keyboard!</p>
+              <div class="local-btns">
+                <button id="btn-play-bot" class="big-btn coral">VS BOT 🤖</button>
+                <button id="btn-play-local" class="big-btn purple">LOCAL 2P ⌨️</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="catalogue-strip" id="home-catalogue-strip"></div>
+        </div>
+      </section>
+
+      <!-- LOBBY SCREEN -->
+      <section id="screen-lobby" class="screen">
+        <div class="lobby-inner">
+          <div class="lobby-header">
+            <div class="room-box" id="lobby-room-box">
+              <span class="room-lbl">ROOM CODE</span>
+              <span class="room-code" id="lobby-code-text">----</span>
+              <button id="btn-copy-code" class="mini-btn gold">COPY CODE</button>
+              <button id="btn-copy-link" class="mini-btn cyan">COPY LINK</button>
+            </div>
+            <div class="lobby-status" id="lobby-status-text">WAITING FOR OPPONENT...</div>
+            <button id="btn-leave-lobby" class="mini-btn danger">LEAVE</button>
+          </div>
+
+          <!-- Face-off cards -->
+          <div class="vs-row">
+            <div class="bro-card p1-card">
+              <div class="bro-avatar p1-av">P1</div>
+              <div class="bro-meta">
+                <div class="bro-name" id="p1-name">BRO 1</div>
+                <div class="bro-role" id="p1-role">HOST</div>
+              </div>
+              <div class="bro-score" id="p1-series-score">0</div>
+              <div class="ready-tag" id="p1-ready-tag">READY</div>
+              <div class="emote-bubble hidden" id="p1-emote"></div>
+            </div>
+
+            <div class="vs-center">
+              <div class="vs-emblem">VS</div>
+              <div class="emote-bar" id="emote-bar">
+                <button class="emote-btn" data-emote="LET'S GO! 🔥">🔥</button>
+                <button class="emote-btn" data-emote="1V1 ME! 💪">💪</button>
+                <button class="emote-btn" data-emote="EASY! 😎">😎</button>
+                <button class="emote-btn" data-emote="GG! 🤝">🤝</button>
+              </div>
+            </div>
+
+            <div class="bro-card p2-card" id="p2-card">
+              <div class="bro-avatar p2-av">P2</div>
+              <div class="bro-meta">
+                <div class="bro-name" id="p2-name">WAITING...</div>
+                <div class="bro-role" id="p2-role">CHALLENGER</div>
+              </div>
+              <div class="bro-score" id="p2-series-score">0</div>
+              <div class="ready-tag waiting" id="p2-ready-tag">OPEN SLOT</div>
+              <div class="emote-bubble hidden" id="p2-emote"></div>
+            </div>
+          </div>
+
+          <!-- Mode & Catalogue Selector -->
+          <div class="lobby-controls-row">
+            <div class="mode-tabs">
+              <button class="tab-btn active" data-playmode="mix">🎲 CHAOS MIX</button>
+              <button class="tab-btn" data-playmode="pick">🎯 PICK GAME</button>
+            </div>
+
+            <div class="series-picker" id="series-picker">
+              <span class="opt-lbl">WIN TARGET:</span>
+              <button class="chip-btn" data-target="3">FIRST TO 3</button>
+              <button class="chip-btn active" data-target="5">FIRST TO 5</button>
+              <button class="chip-btn" data-target="7">FIRST TO 7</button>
+              <button class="chip-btn" data-target="0">ENDLESS</button>
+            </div>
+
+            <div class="delay-picker" id="delay-picker">
+              <span class="opt-lbl">NET DELAY:</span>
+              <select id="select-delay">
+                <option value="-1" selected>AUTO (PING)</option>
+                <option value="0">0f (LAN)</option>
+                <option value="1">1f (FAST)</option>
+                <option value="2">2f (SAFE)</option>
+                <option value="3">3f (HIGH PING)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="game-grid" id="lobby-game-grid"></div>
+
+          <div class="lobby-footer">
+            <button id="btn-reset-scores" class="mini-btn">RESET SCORE</button>
+            <div class="lobby-hint" id="lobby-hint">Invite 1 friend with the room code above — then hit START!</div>
+            <button id="btn-ready-toggle" class="big-btn cyan hidden">READY UP! ✓</button>
+            <button id="btn-start-match" class="big-btn gold" disabled>START MATCH! ⚡</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAMEPLAY SCREEN -->
+      <section id="screen-game" class="screen">
+        <div class="canvas-shell">
+          <canvas id="game-canvas" width="960" height="540"></canvas>
+
+          <!-- WarioWare Micro-Splash Overlay -->
+          <div id="splash-overlay" class="overlay hidden">
+            <div class="splash-card">
+              <div class="splash-meta">
+                <span id="splash-icon" class="splash-icon">⚔️</span>
+                <span id="splash-title" class="splash-title">BROHOGG</span>
+                <span id="splash-round-tag" class="splash-round-tag">GAME #1</span>
+              </div>
+              <div id="splash-command" class="splash-command">STAB &amp; RUN!</div>
+              <div id="splash-tagline" class="splash-tagline">Kill your rival and reach the far gate!</div>
+              <div id="splash-controls" class="splash-controls"></div>
+              <div id="splash-countdown" class="splash-countdown">3</div>
+            </div>
+          </div>
+
+          <!-- Rollback Sync Guard Pill -->
+          <div id="sync-overlay" class="sync-pill hidden">⚡ SYNCING WITH RIVAL...</div>
+
+          <!-- Post-Game Result Overlay -->
+          <div id="result-overlay" class="overlay hidden">
+            <div class="result-card">
+              <div id="result-crown" class="result-crown">🏆</div>
+              <div id="result-headline" class="result-headline">BRO 1 WINS!</div>
+              <div id="result-reason" class="result-reason">ABSOLUTE SLAP GOD!</div>
+              <div class="result-scoreboard">
+                <div class="rs-side p1">
+                  <span id="rs-p1-name">BRO 1</span>
+                  <strong id="rs-p1-score">1</strong>
+                </div>
+                <div class="rs-dash">—</div>
+                <div class="rs-side p2">
+                  <strong id="rs-p2-score">0</strong>
+                  <span id="rs-p2-name">BRO 2</span>
+                </div>
+              </div>
+              <div id="result-next-msg" class="result-next-msg"></div>
+              <div class="result-actions" id="result-actions">
+                <button id="btn-result-next" class="big-btn gold">NEXT GAME ⚡</button>
+                <button id="btn-result-rematch" class="big-btn cyan">REMATCH 🔁</button>
+                <button id="btn-result-lobby" class="big-btn coral">LOBBY 🏠</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
