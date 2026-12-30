@@ -173,94 +173,192 @@ export const highnoon = {
   },
 
   render(ctx, s, _localSlot, names) {
-    // Sleek high-contrast desert horizon silhouette
-    const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+    // === SPAGHETTI-WESTERN PULP PAPER-CUTOUT SALOON STYLE ===
+    const sky = ctx.createLinearGradient(0, 0, 0, 405);
     if (s.phase === 'draw') {
-      grad.addColorStop(0, '#4C0D1E');
-      grad.addColorStop(1, '#B45309');
+      sky.addColorStop(0, '#DC2626');
+      sky.addColorStop(0.6, '#F97316');
+      sky.addColorStop(1, '#FDE047');
     } else {
-      grad.addColorStop(0, '#131628');
-      grad.addColorStop(0.68, '#43203A');
-      grad.addColorStop(1, '#1F1422');
+      sky.addColorStop(0, '#C2410C');
+      sky.addColorStop(0.55, '#EA580C');
+      sky.addColorStop(1, '#FDBA74');
     }
-    ctx.fillStyle = grad;
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Crisp sun disc
-    ctx.fillStyle = s.phase === 'draw' ? '#FFD600' : 'rgba(255, 214, 0, 0.16)';
-    ctx.strokeStyle = '#FFD600';
-    ctx.lineWidth = 2;
+    // Blazing Vintage Western Pulp Sun
+    ctx.fillStyle = s.phase === 'draw' ? '#FFFFFF' : '#FEF08A';
     ctx.beginPath();
-    ctx.arc(LOGICAL_W / 2, 260, s.phase === 'draw' ? 116 : 86, 0, Math.PI * 2);
+    ctx.arc(LOGICAL_W / 2, 235, s.phase === 'draw' ? 124 : 92, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
 
-    // Horizon line & ground
-    ctx.fillStyle = '#0D0F1A';
+    // Layered Paper-Cutout Red Canyon Mesas
+    ctx.fillStyle = '#9A3412';
+    ctx.beginPath();
+    ctx.moveTo(0, 400); ctx.lineTo(75, 295); ctx.lineTo(245, 295); ctx.lineTo(310, 400);
+    ctx.lineTo(650, 400); ctx.lineTo(720, 275); ctx.lineTo(885, 275); ctx.lineTo(960, 400);
+    ctx.closePath();
+    ctx.fill();
+
+    // Wooden Saloon Facade Silhouette in center distance
+    ctx.fillStyle = '#5C2C1D';
+    ctx.fillRect(390, 278, 180, 122);
+    ctx.fillRect(410, 250, 140, 28);
+    ctx.fillStyle = '#FDBA74';
+    ctx.font = '900 13px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('BRO SALOON', 480, 269);
+    // Swinging saloon doors
+    ctx.fillStyle = '#3B1A11';
+    ctx.fillRect(458, 344, 44, 56);
+    ctx.fillStyle = '#8C4329';
+    ctx.fillRect(460, 354, 19, 36);
+    ctx.fillRect(481, 354, 19, 36);
+
+    // Saguaro Cacti with tiny pink blossoms!
+    for (const [cx, cy, sc] of [[92, 400, 1], [865, 400, 0.9]]) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = '#3F6212';
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-10, -110, 20, 110, 10);
+      ctx.roundRect(-34, -84, 24, 14, 7);
+      ctx.roundRect(-34, -106, 14, 34, 7);
+      ctx.roundRect(10, -70, 24, 14, 7);
+      ctx.roundRect(20, -96, 14, 36, 7);
+      ctx.fill();
+      ctx.stroke();
+      // Little cactus blossom
+      ctx.fillStyle = '#FB7185';
+      ctx.beginPath(); ctx.arc(0, -112, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Grumpy Perched Crow (flies squawking across on fakeout!)
+    const crowX = s.fakeoutShow > 0 ? 340 + (30 - s.fakeoutShow) * 14 : 398;
+    const crowY = s.fakeoutShow > 0 ? 220 - Math.sin(s.tick * 0.6) * 18 : 244;
+    ctx.fillStyle = '#18181B';
+    ctx.beginPath();
+    ctx.ellipse(crowX, crowY, 11, 7, 0, 0, Math.PI * 2);
+    ctx.arc(crowX + 10, crowY - 5, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath(); ctx.moveTo(crowX + 15, crowY - 6); ctx.lineTo(crowX + 22, crowY - 4); ctx.lineTo(crowX + 15, crowY - 2); ctx.closePath(); ctx.fill();
+
+    // Dusty Desert Street Ground
+    ctx.fillStyle = '#B45309';
     ctx.fillRect(0, 400, LOGICAL_W, LOGICAL_H - 400);
-    ctx.strokeStyle = '#64748B';
+    ctx.fillStyle = '#D97706';
+    ctx.fillRect(0, 400, LOGICAL_W, 12);
+    ctx.strokeStyle = '#451A03';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, 400); ctx.lineTo(LOGICAL_W, 400); ctx.stroke();
 
-    // Precision Duelists
+    // Rolling Spiky Tumbleweed!
+    ctx.save();
+    ctx.translate(s.tumbleX, 384 - Math.abs(Math.sin(s.tick * 0.14)) * 16);
+    ctx.rotate(s.tick * 0.12);
+    ctx.strokeStyle = '#5C3A21';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke();
+    for (let a = 0; a < 6; a++) {
+      const ang = (a / 6) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * 4, Math.sin(ang) * 4);
+      ctx.lineTo(Math.cos(ang) * 15, Math.sin(ang) * 15);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Quirky Mustachioed Outlaw Bros in Striped Ponchos!
     for (let i = 0; i < 2; i++) {
-      const bx = i === 0 ? 220 : LOGICAL_W - 220;
+      const bx = i === 0 ? 225 : LOGICAL_W - 225;
       const dir = i === 0 ? 1 : -1;
       const won = s.lastVictor === i + 1;
       const lost = s.lastVictor !== 0 && s.lastVictor !== i + 1;
       const fouled = s.foulPlayer === i + 1;
-      const c = P_COLORS[i];
+      const ponchoA = i === 0 ? '#0284C7' : '#BE123C';
+      const ponchoB = '#FDE047';
 
       ctx.save();
-      ctx.translate(bx, 400);
-      if (lost) ctx.rotate(-dir * 0.35);
+      ctx.translate(bx, 402);
+      if (lost) ctx.rotate(-dir * 0.42);
 
-      // Sharp cloak silhouette
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = c.main;
+      // Cowboy Boots
+      ctx.fillStyle = '#451A03';
+      ctx.fillRect(-16, -16, 12, 16);
+      ctx.fillRect(4, -16, 12, 16);
+
+      // Striped Serape Poncho!
+      ctx.fillStyle = ponchoA;
+      ctx.strokeStyle = '#1C1917';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-26, 0); ctx.lineTo(-18, -96); ctx.lineTo(18, -96); ctx.lineTo(26, 0);
+      ctx.moveTo(-30, -14); ctx.lineTo(-20, -96); ctx.lineTo(20, -96); ctx.lineTo(30, -14);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = ponchoB;
+      ctx.fillRect(-24, -44, 48, 8);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(-22, -62, 44, 5);
 
-      drawBroHead(ctx, 0, -116, 18, i, { facing: dir, expr: lost || fouled ? 'hurt' : 'hype' });
+      // Head + Squinty Eyes + Glorious Handlebar Mustache!
+      ctx.fillStyle = '#FCD9B6';
+      ctx.beginPath(); ctx.arc(0, -118, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Intense squinty eyes
+      ctx.fillStyle = '#1C1917';
+      ctx.fillRect(dir * 4 - 4, -121, 9, 2.5);
+      // Quirky curled mustache!
+      ctx.fillStyle = '#3B1A11';
+      ctx.beginPath();
+      ctx.ellipse(dir * 4 - 5, -110, 9, 4, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(dir * 4 + 9, -110, 9, 4, 0.2, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Crisp cowboy brim
-      const hatOffY = (lost || fouled) ? -34 : 0;
-      ctx.fillStyle = '#1E293B';
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 1.75;
-      ctx.fillRect(-34, -138 + hatOffY, 68, 7);
-      ctx.strokeRect(-34, -138 + hatOffY, 68, 7);
-      ctx.fillRect(-16, -154 + hatOffY, 32, 16);
-      ctx.strokeRect(-16, -154 + hatOffY, 32, 16);
+      // Wide-Brimmed Outlaw Hat (pops spinning off on foul/loss!)
+      const hatOffY = (lost || fouled) ? -42 : 0;
+      const hatRot = (lost || fouled) ? -dir * 0.4 : 0;
+      ctx.save();
+      ctx.translate(0, -134 + hatOffY);
+      ctx.rotate(hatRot);
+      ctx.fillStyle = '#451A03';
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 38, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-18, -22, 36, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ponchoA;
+      ctx.fillRect(-18, -6, 36, 5);
+      ctx.restore();
 
       if (won && !s.foulPlayer) {
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(dir * 16, -74); ctx.lineTo(dir * 66, -74); ctx.stroke();
+        ctx.strokeStyle = '#1C1917';
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(dir * 18, -74); ctx.lineTo(dir * 66, -74); ctx.stroke();
         if (s.roundPause > 74) {
-          ctx.strokeStyle = '#FFD600';
-          ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(dir * 68, -74); ctx.lineTo(dir * 520, -74); ctx.stroke();
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(dir * 70, -74); ctx.lineTo(dir * 520, -74); ctx.stroke();
         }
       }
       ctx.restore();
     }
 
     if (s.phase === 'wait') {
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '700 20px "Chakra Petch", sans-serif';
+      ctx.fillStyle = '#FEF3C7';
+      ctx.font = '900 22px "Chakra Petch", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('HOLD STEADY...', LOGICAL_W / 2, 118);
+      ctx.fillText('HANDS ON HOLSTERS... WAIT FOR IT...', LOGICAL_W / 2, 108);
     } else if (s.phase === 'draw') {
-      ctx.fillStyle = '#090B14';
-      ctx.font = '900 84px "Chakra Petch", "Arial Black", sans-serif';
+      ctx.fillStyle = '#1C1917';
+      ctx.font = '900 92px "Bangers", "Impact", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('DRAW!', LOGICAL_W / 2, 260);
+      ctx.fillText('DRAW!!', LOGICAL_W / 2, 235);
     }
 
     drawScoreHeader(ctx, s.scores[0], s.scores[1], `FIRST TO ${WINS_NEEDED}`, names);

@@ -19,22 +19,24 @@ Play live on itch.io: **https://pigglettheppig.itch.io/bro-vs-bro**
 
 ---
 
-## The 12-Game Catalogue
+## The 14-Game Catalogue
 
-| # | Game | Vibe / Mechanics |
-|---|------|------------------|
-| 1 | **BROHOGG** | Simplified 3-screen Nidhogg with 1 elevation step per side. High/Low sword stance, lunge, blade clash, sword throw, unarmed disarm kick, `GO >>>` priority & victory gates! |
-| 2 | **SLAP DOWN** | Mario Party Jamboree-style slap mind-game. Slap windup leaves you wide open for 2x Counter Slaps; Matrix Dodge grants instant punish cancel; Feint baits early dodges! |
-| 3 | **BUMPER BROS** | Mario Party Bumper Balls! Momentum ball physics, elastic ram collisions, power charge boost, and a shrinking island rim! |
-| 4 | **STREET BRO** | Simple, crisp 1v1 fighting game with identical fighters and zero special moves. Fast Punch, Heavy/Low/Jump Kick, Hold-Back or button Block with Guard Break! |
-| 5 | **AIR BRO-CKEY** | 4x sub-stepped high-speed air hockey supporting both Mouse and Keyboard at identical fair max mallet speed! |
-| 6 | **HIGH NOON** | Western quick-draw standoff with cheeky fakeouts and millisecond reaction readouts! |
-| 7 | **SMASH BALL** | Lethal League-inspired ricochet cage duel with accelerating ball speeds, aiming, bunts, and escalating hitstop! |
-| 8 | **TANK DUEL** | Symmetrical cover arenas with 2-bounce bank-shot tank shells and 1-hit KOs! |
-| 9 | **HEX DROP** | Crumbling tile spleef arena with a gap-leaping Shove Dash! |
-| 10 | **BRO VOLLEY** | Classic arcade 1v1 bouncy slime volleyball with jump spikes! |
-| 11 | **TRON BROS** | Blazing neon light-cycle grid battle with 1-turn input buffering and Turbo Boost! |
-| 12 | **CROWN CHASE** | Symmetrical 2D platformer King-of-the-Crown with jump pads, double jump, and Dash-Steal! |
+| # | Game | Style & Mechanics |
+|---|------|-------------------|
+| 1 | **BROHOGG** | *Ukiyo-e Ink-Wash Samurai* — 3 screens, 1 elevation step per side, exact diamond sword-point kills, blade clangs, sword throws, `GO >>>` priority & Torii victory gates. |
+| 2 | **SLAP DOWN** | *90s Japanese Variety TV Show* — Mario Party Jamboree-style Hold/Release `SPACE` windup & bait, `S/SHIFT` Duck cleanly below the SLAP LINE, instant punish counter! |
+| 3 | **BUMPER BROS** | *Sunny Toy-Diorama Tropical Island* — Pure momentum ball rolling & elastic knockback on a shrinking island! |
+| 4 | **STREET BRO** | *Golden-Hour Neon Chinatown Alley* — Identical fighters, zero special moves, always-visible taped fists, crouching low kicks, hold-back/button Guard! |
+| 5 | **AIR BRO-CKEY** | *80s Chrome Arcade Table* — 4x sub-stepped air hockey with 45° beveled bank corners (zero corner traps)! |
+| 6 | **PALM PUSH** | *Sunlit Tatami Zen Dojo* — 1-button Push Hands balance mind-game! Loose & Stiff look identical; double-tap `SPACE` for token push or hold 3s+ for full power; fresh-stiff punishment, first-mover clash advantage, and subtle natural ankle wobble! |
+| 7 | **POINT SLAP** | *WarioWare Pop-Art Close-Up* — Rock-Paper-Scissors for first turn -> `3-2-1` Point vs Look Away -> match to BOOM SLAP & go again until their face turns RED RED RED! |
+| 8 | **HIGH NOON** | *Spaghetti-Western Pulp Saloon* — Quick-draw standoff with cheeky crow fakeouts & millisecond reaction readouts! |
+| 9 | **SMASH BALL** | *Graffiti Underground Subway Cage* — Ricochet bat duel with clean low-speed readability scaling into Mach-speed shockwaves & hitstop! |
+| 10 | **TANK DUEL** | *Wooden Toybox Desk (Wii Play)* — Deliberate 1.2s reload, max 2 live shells, 2-bounce bank shots around painted wooden blocks! |
+| 11 | **HEX DROP** | *Floating Pastel Sky-Cloud Island* — Large circular grid of crumbling small waffle squares with small caped Bros! |
+| 12 | **BRO VOLLEY** | *Retro 70s Surf Beach* — Articulated palm-up bump hand + `SPACE` forward swipe for real downward spikes! |
+| 13 | **TRON BROS** | *80s Vaporwave CRT Grid* — Neon light-cycle speeders with 1-turn input buffer & Turbo Boost! |
+| 14 | **CROWN CHASE** | *Storybook Royal Castle Courtyard* — Platformer crown chase with inertial `SPACE` Sprint (fast with skid braking) vs turn-on-a-dime juking! |
 
 ---
 

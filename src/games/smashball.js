@@ -297,71 +297,151 @@ export const smashball = {
   },
 
   render(ctx, s, _localSlot, names) {
+    // === JET SET RADIO GRAFFITI UNDERGROUND SUBWAY CAGE ===
     const ball = s.ball;
     const intensity = clamp((ball.speed - 9.5) / 14.5, 0, 1);
 
-    drawComicBg(ctx, '#0C0F1D', 'rgba(255,255,255,0.03)', s.tick);
+    // Warm industrial concrete tunnel outer wall
+    ctx.fillStyle = '#1E1D26';
+    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // High-speed subtle energy border glow ONLY as speed intensifies!
-    ctx.fillStyle = '#090B16';
+    // Subway Tile Interior Wall
+    ctx.fillStyle = '#2B2B36';
     ctx.fillRect(CAGE_L, CAGE_T, CAGE_R - CAGE_L, CAGE_B - CAGE_T);
-    const borderCol = intensity > 0.45 && ball.owner !== -1 ? P_COLORS[ball.owner].main : '#475569';
+
+    // Subtle Subway Ceramic Brick Pattern
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    for (let y = CAGE_T + 26; y < CAGE_B; y += 26) {
+      ctx.beginPath(); ctx.moveTo(CAGE_L, y); ctx.lineTo(CAGE_R, y); ctx.stroke();
+    }
+
+    // Muted Spray-Paint Graffiti Tags on the Tunnel Wall (cool urban soul without hurting clarity!)
+    ctx.save();
+    ctx.globalAlpha = 0.16 + intensity * 0.08;
+    ctx.font = '900 76px "Bangers", "Impact", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#F472B6';
+    ctx.fillText('UNDERGROUND', 290, 215);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillText('SLUGGERS', 680, 355);
+    // Graffiti starburst doodle
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(170, 350, 38, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // Overhead Industrial Fluorescent Tube Lights + Soft Cones
+    for (const lx of [260, 480, 700]) {
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(lx - 42, CAGE_T, 84, 5);
+      const cone = ctx.createLinearGradient(lx, CAGE_T, lx, CAGE_T + 170);
+      cone.addColorStop(0, 'rgba(254, 249, 195, 0.12)');
+      cone.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(lx - 42, CAGE_T + 5); ctx.lineTo(lx + 42, CAGE_T + 5);
+      ctx.lineTo(lx + 96, CAGE_T + 170); ctx.lineTo(lx - 96, CAGE_T + 170);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Caution-Striped Subway Steel Floor Border
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(CAGE_L, CAGE_B, CAGE_R - CAGE_L, 12);
+    ctx.fillStyle = '#18181B';
+    for (let sx = CAGE_L; sx < CAGE_R; sx += 28) {
+      ctx.beginPath();
+      ctx.moveTo(sx, CAGE_B); ctx.lineTo(sx + 14, CAGE_B);
+      ctx.lineTo(sx + 6, CAGE_B + 12); ctx.lineTo(sx - 8, CAGE_B + 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Cage Frame (glows dynamically ONLY as ball speed heats up!)
+    const borderCol = intensity > 0.45 && ball.owner !== -1 ? P_COLORS[ball.owner].main : '#94A3B8';
     ctx.strokeStyle = borderCol;
-    ctx.lineWidth = 2 + intensity * 2.5;
+    ctx.lineWidth = 2.5 + intensity * 2.5;
     ctx.strokeRect(CAGE_L, CAGE_T, CAGE_R - CAGE_L, CAGE_B - CAGE_T);
 
     // Clean Speed Readout
-    ctx.fillStyle = `rgba(255,255,255,${0.06 + intensity * 0.14})`;
-    ctx.font = '900 54px "Chakra Petch", sans-serif';
+    ctx.fillStyle = `rgba(255,255,255,${0.12 + intensity * 0.22})`;
+    ctx.font = '900 48px "Chakra Petch", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`SPD ${Math.round(ball.speed * 10)}`, LOGICAL_W / 2, 274);
 
-    // Batters
+    // Funky Street-Skater Baseball Punk Bros!
     for (let i = 0; i < 2; i++) {
       const b = s.bros[i];
-      const c = P_COLORS[i];
+      const hoodie = i === 0 ? '#0284C7' : '#E11D48';
+      const capCol = i === 0 ? '#FACC15' : '#00F5D4';
       ctx.save();
       ctx.translate(b.x, b.y);
 
-      // Subtle exact swing reach ring when swinging!
       if (b.swingTimer > 2) {
-        ctx.strokeStyle = b.swingType === 'bunt' ? 'rgba(255,255,255,0.5)' : c.main;
-        ctx.fillStyle = b.swingType === 'bunt' ? 'rgba(255,255,255,0.08)' : `${c.main}22`;
-        ctx.lineWidth = 1.75;
+        ctx.strokeStyle = b.swingType === 'bunt' ? 'rgba(255,255,255,0.6)' : P_COLORS[i].main;
+        ctx.fillStyle = b.swingType === 'bunt' ? 'rgba(255,255,255,0.08)' : `${P_COLORS[i].main}22`;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(b.facing * 22, -32, SWING_R, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
 
-      // Aim direction chevron (crystal clear launch vector!)
-      ctx.strokeStyle = c.accent;
+      // Live aim tick
+      ctx.strokeStyle = '#FACC15';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(b.aimX * 26, -32 + b.aimY * 26);
       ctx.lineTo(b.aimX * 38, -32 + b.aimY * 38);
       ctx.stroke();
 
-      // Exact hurtbox torso silhouette
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 2;
-      ctx.fillRect(-13, -44, 26, 44);
-      ctx.strokeRect(-13, -44, 26, 44);
+      // Chunky high-top sneakers!
+      const step = Math.abs(b.vx) > 0.5 && b.grounded ? Math.sin(s.tick * 0.45) * 6 : 4;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#18181B';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.roundRect(-13 - step, -8, 12, 8, 3);
+      ctx.roundRect(1 + step, -8, 12, 8, 3);
+      ctx.fill();
+      ctx.stroke();
 
-      drawBroHead(ctx, 0, -54, 12, i, { facing: b.facing });
+      // Oversized Street Hoodie
+      ctx.fillStyle = hoodie;
+      ctx.beginPath();
+      ctx.roundRect(-15, -42, 30, 34, 7);
+      ctx.fill();
+      ctx.stroke();
+      // Hoodie front pocket
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(-10, -24, 20, 10);
 
-      // Crisp thin bat
+      // Head + Cool Backwards Snapback Cap!
+      ctx.fillStyle = '#FCD9B6';
+      ctx.beginPath(); ctx.arc(0, -54, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#18181B';
+      ctx.fillRect(b.facing * 4, -56, 3.5, 3.5);
+      // Backwards cap dome + visor pointing backward!
+      ctx.fillStyle = capCol;
+      ctx.beginPath(); ctx.arc(0, -57, 13, Math.PI, 0); ctx.fill(); ctx.stroke();
+      ctx.fillRect(b.facing === 1 ? -22 : 8, -59, 14, 4);
+      ctx.strokeRect(b.facing === 1 ? -22 : 8, -59, 14, 4);
+
+      // Painted Aluminum Slugger Bat!
       const batAng = b.swingTimer > 2 ? b.facing * 1.15 : -b.facing * 0.85;
       ctx.save();
       ctx.translate(b.facing * 10, -32);
       ctx.rotate(batAng);
-      ctx.fillStyle = '#FFD600';
-      ctx.strokeStyle = '#090B14';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(-3, -42, 6, 42);
-      ctx.strokeRect(-3, -42, 6, 42);
+      ctx.fillStyle = '#FACC15';
+      ctx.strokeStyle = '#18181B';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.moveTo(-2, 0); ctx.lineTo(2, 0); ctx.lineTo(5, -42); ctx.lineTo(-5, -42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
 
       ctx.restore();
@@ -374,7 +454,7 @@ export const smashball = {
         const col = own === -1 ? '#FFFFFF' : P_COLORS[own].main;
         const frac = (i + 1) / s.trail.length;
         ctx.save();
-        ctx.globalAlpha = frac * (0.14 + intensity * 0.42);
+        ctx.globalAlpha = frac * (0.14 + intensity * 0.45);
         ctx.fillStyle = col;
         ctx.beginPath();
         ctx.arc(tx, ty, BALL_R * (0.35 + 0.65 * frac), 0, Math.PI * 2);
@@ -383,7 +463,6 @@ export const smashball = {
       }
     }
 
-    // High-speed directional streaks behind ball!
     if (intensity > 0.45 && hypot(ball.vx, ball.vy) > 1) {
       const spd = hypot(ball.vx, ball.vy);
       const nx = -ball.vx / spd;
@@ -391,8 +470,8 @@ export const smashball = {
       const col = ball.owner === -1 ? '#FFF' : P_COLORS[ball.owner].main;
       ctx.save();
       ctx.strokeStyle = col;
-      ctx.globalAlpha = intensity * 0.75;
-      ctx.lineWidth = 1.75;
+      ctx.globalAlpha = intensity * 0.78;
+      ctx.lineWidth = 2;
       for (const off of [-10, 0, 10]) {
         const px = -ny * off;
         const py = nx * off;
@@ -404,28 +483,22 @@ export const smashball = {
       ctx.restore();
     }
 
-    // Exact Ball Circle with crisp ownership clarity!
+    // Baseball with Crisp Ownership Color & Stitches!
     const bCol = ball.owner === -1 ? '#FFFFFF' : P_COLORS[ball.owner].main;
     if (intensity > 0.55) {
       ctx.strokeStyle = bCol;
-      ctx.globalAlpha = intensity * 0.55;
+      ctx.globalAlpha = intensity * 0.6;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, BALL_R + 5 + Math.sin(s.tick * 0.7) * 3, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-
     ctx.fillStyle = bCol;
-    ctx.strokeStyle = '#090B14';
+    ctx.strokeStyle = '#18181B';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Crisp inner core + owner text clarity
-    ctx.fillStyle = '#090B14';
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#18181B';
     ctx.font = '900 11px "Chakra Petch", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

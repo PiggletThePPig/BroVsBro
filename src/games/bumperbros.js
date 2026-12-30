@@ -241,117 +241,202 @@ export const bumperbros = {
   },
 
   render(ctx, s, _localSlot, names) {
-    // Clean deep-water geometric backdrop
-    ctx.fillStyle = '#09182D';
+    // === SUNNY TOY-DIORAMA TROPICAL ATOLL STYLE ===
+    const sea = ctx.createRadialGradient(CX, CY, 150, CX, CY, 560);
+    sea.addColorStop(0, '#22D3EE');
+    sea.addColorStop(0.55, '#0284C7');
+    sea.addColorStop(1, '#0369A1');
+    ctx.fillStyle = sea;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Subtle concentric radar/water rings
-    ctx.strokeStyle = 'rgba(0, 212, 255, 0.12)';
-    ctx.lineWidth = 1.5;
+    // Animated frothy white surf rings lapping around the island!
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.lineWidth = 2.5;
     for (let r = 0; r < 4; r++) {
-      const rr = s.islandR + 28 + ((s.tick * 0.6 + r * 54) % 216);
+      const rr = s.islandR + 12 + ((s.tick * 0.55 + r * 52) % 208);
       ctx.beginPath();
       ctx.arc(CX, CY, rr, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Exact Island Arena Circle (matches collision radius s.islandR pixel-for-pixel!)
+    // Cute bobbing ocean props: rubber ducky, tiny toy sailboat, striped beach ball & water sparkles!
+    const dx = 112 + Math.sin(s.tick * 0.02) * 14;
+    const dy = 438 + Math.cos(s.tick * 0.03) * 6;
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath(); ctx.ellipse(dx, dy, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(dx + 8, dy - 8, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F97316';
+    ctx.beginPath(); ctx.moveTo(dx + 14, dy - 9); ctx.lineTo(dx + 21, dy - 7); ctx.lineTo(dx + 14, dy - 5); ctx.closePath(); ctx.fill();
+
+    // Cute miniature wooden sailboat on top-right waves!
+    const bx = 838 + Math.cos(s.tick * 0.018) * 16;
+    const by = 138 + Math.sin(s.tick * 0.035) * 5;
+    ctx.fillStyle = '#B45309';
+    ctx.strokeStyle = '#1E293B';
+    ctx.beginPath(); ctx.moveTo(bx - 18, by); ctx.lineTo(bx + 18, by); ctx.lineTo(bx + 12, by + 10); ctx.lineTo(bx - 12, by + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(bx, by - 26); ctx.lineTo(bx + 16, by - 2); ctx.lineTo(bx, by - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FB7185';
+    ctx.beginPath(); ctx.moveTo(bx - 2, by - 22); ctx.lineTo(bx - 13, by - 2); ctx.lineTo(bx - 2, by - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Floating colorful beach ball bottom-right
+    const bbx = 852 + Math.sin(s.tick * 0.025) * 10;
+    const bby = 432 + Math.cos(s.tick * 0.03) * 5;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(bbx, bby, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#EF4444';
+    ctx.beginPath(); ctx.arc(bbx, bby, 13, 0, Math.PI * 0.65); ctx.lineTo(bbx, bby); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath(); ctx.arc(bbx, bby, 13, Math.PI, Math.PI * 1.65); ctx.lineTo(bbx, bby); ctx.closePath(); ctx.fill();
+
+    // Twinkling sunlit ocean sparkles
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    for (const [sx, sy, ph] of [[86, 155, 0], [162, 274, 1.4], [810, 290, 2.7], [770, 468, 0.8], [188, 118, 3.5]]) {
+      const sz = 2 + Math.sin(s.tick * 0.08 + ph) * 1.8;
+      if (sz > 0.5) ctx.fillRect(sx - sz, sy - 0.8, sz * 2, 1.6), ctx.fillRect(sx - 0.8, sy - sz, 1.6, sz * 2);
+    }
+
+    // Island depth cliff shadow beneath exact island boundary
+    ctx.fillStyle = 'rgba(2, 50, 82, 0.45)';
+    ctx.beginPath();
+    ctx.arc(CX, CY + 12, s.islandR + 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warm Golden Beach Rim (EXACT s.islandR circle!)
     const shrinking = s.roundTick > 540;
-    ctx.fillStyle = '#182A3E';
+    ctx.fillStyle = shrinking && Math.floor(s.tick / 12) % 2 === 0 ? '#FB7185' : '#FDE08D';
     ctx.beginPath();
     ctx.arc(CX, CY, s.islandR, 0, Math.PI * 2);
     ctx.fill();
-
-    // Inner safe zone circle
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(CX, CY, Math.max(20, s.islandR - 32), 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Center crosshair
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-    ctx.beginPath();
-    ctx.moveTo(CX - s.islandR, CY); ctx.lineTo(CX + s.islandR, CY);
-    ctx.moveTo(CX, CY - s.islandR); ctx.lineTo(CX, CY + s.islandR);
-    ctx.stroke();
-
-    // Razor-sharp exact boundary ring (pulses coral when shrinking!)
-    ctx.strokeStyle = shrinking && Math.floor(s.tick / 12) % 2 === 0 ? '#FF3B5C' : '#00E5A0';
+    ctx.strokeStyle = '#78350F';
     ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(CX, CY, s.islandR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Draw Balls (exact BALL_R circle!)
+    // Checkered Emerald Grass Inner Island!
+    const innerR = Math.max(20, s.islandR - 24);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(CX, CY, innerR, 0, Math.PI * 2);
+    ctx.fillStyle = '#34D399';
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = '#10B981';
+    for (let gx = CX - 220; gx < CX + 220; gx += 44) {
+      for (let gy = CY - 220; gy < CY + 220; gy += 44) {
+        if ((Math.floor(gx / 44) + Math.floor(gy / 44)) % 2 === 0) {
+          ctx.fillRect(gx, gy, 44, 44);
+        }
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#047857';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(CX, CY, innerR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Decorative center stone compass inlay
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.arc(CX, CY, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw Glossy Gumball Bumper Balls & Balancing Sunglasses Bros!
     const order = s.bros[0].y < s.bros[1].y ? [0, 1] : [1, 0];
     for (const i of order) {
-      this._drawBallBro(ctx, s.bros[i]);
+      this._drawBallBro(ctx, s.bros[i], s.tick);
     }
 
     drawScoreHeader(ctx, s.scores[0], s.scores[1], `FIRST TO ${WINS_NEEDED}`, names);
-
     if (shrinking && s.roundPause === 0) {
-      ctx.fillStyle = '#FF3B5C';
-      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.fillStyle = '#FFE4E6';
+      ctx.font = '900 13px "Chakra Petch", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('ARENA SHRINKING', CX, 68);
+      ctx.fillText('TIDE RISING · ISLAND SHRINKING!', CX, 68);
     }
-
     if (s.roundPause > 0 && s.roundMsg) {
       drawRoundBanner(ctx, s.roundMsg, '', '#FFD600');
     }
   },
 
-  _drawBallBro(ctx, b) {
+  _drawBallBro(ctx, b, tick) {
     if (b.fallScale <= 0.02) return;
-    const c = P_COLORS[b.slot];
+    const ballCol = b.slot === 0 ? '#0284C7' : '#E11D48';
+    const stripeCol = b.slot === 0 ? '#7DD3FC' : '#FDA4AF';
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.scale(b.fallScale, b.fallScale);
 
-    // Exact collision circle ball
+    // Contact shadow on grass
+    if (!b.fallen) {
+      ctx.fillStyle = 'rgba(0, 40, 30, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, BALL_R * 0.82, BALL_R * 0.9, BALL_R * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Glossy 3D Gumball Sphere (EXACT BALL_R collision circle!)
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
-    ctx.fillStyle = c.dark;
+    ctx.fillStyle = ballCol;
     ctx.fill();
     ctx.clip();
 
-    // Crisp rolling latitude/longitude lines showing exact spin
+    // Rolling swirling toy stripes!
     const ox = ((b.rotX * 22) % 28 + 28) % 28 - 14;
     const oy = ((b.rotY * 22) % 28 + 28) % 28 - 14;
-    ctx.strokeStyle = c.main;
-    ctx.lineWidth = 2;
+    ctx.fillStyle = stripeCol;
+    ctx.fillRect(ox - 5, -BALL_R, 10, BALL_R * 2);
+    ctx.fillRect(-BALL_R, oy - 5, BALL_R * 2, 10);
+
+    // Glossy specular shine spot
+    ctx.fillStyle = 'rgba(255,255,255,0.52)';
     ctx.beginPath();
-    ctx.moveTo(ox, -BALL_R); ctx.lineTo(ox, BALL_R);
-    ctx.moveTo(-BALL_R, oy); ctx.lineTo(BALL_R, oy);
-    ctx.stroke();
+    ctx.ellipse(-9, -10, 9, 5, -0.5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
 
-    // Exact crisp 2px rim
-    ctx.strokeStyle = c.main;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Momentum vector tick
-    const spd = hypot(b.vx, b.vy);
-    if (spd > 1.2) {
-      ctx.strokeStyle = '#FFD600';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo((b.vx / spd) * BALL_R, (b.vy / spd) * BALL_R);
-      ctx.lineTo((b.vx / spd) * (BALL_R + spd * 2.2), (b.vy / spd) * (BALL_R + spd * 2.2));
-      ctx.stroke();
-    }
+    // Cute tiny balancing Bro with sunglasses pedaling on top of the ball!
+    const wx = clamp(b.vx * 1.1, -8, 8);
+    const wy = -BALL_R - 8 + Math.sin(tick * 0.32 + b.slot) * 2;
+    // Little frantic pedaling feet!
+    const ped = Math.sin(tick * 0.65) * 4;
+    ctx.fillStyle = '#1E293B';
+    ctx.beginPath();
+    ctx.arc(wx - 6, wy + 13 + ped, 3.5, 0, Math.PI * 2);
+    ctx.arc(wx + 6, wy + 13 - ped, 3.5, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Precision Bro visor marker centered cleanly on ball
-    drawBroHead(ctx, clamp(b.vx * 0.9, -6, 6), clamp(b.vy * 0.9, -6, 6), 11, b.slot, {
-      facing: b.vx >= 0 ? 1 : -1,
-      expr: b.fallen ? 'hurt' : 'hype'
-    });
+    // Little round skin head + cool beach shades!
+    ctx.fillStyle = '#FDE0C2';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath();
+    ctx.arc(wx, wy, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Swim cap / bandana
+    ctx.fillStyle = ballCol;
+    ctx.beginPath();
+    ctx.arc(wx, wy - 2, 12, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cool dark sunglasses!
+    ctx.fillStyle = '#18181B';
+    ctx.fillRect(wx - 9, wy - 2, 8, 5);
+    ctx.fillRect(wx + 1, wy - 2, 8, 5);
+    ctx.fillRect(wx - 1, wy - 1, 2, 2);
 
     ctx.restore();
   }

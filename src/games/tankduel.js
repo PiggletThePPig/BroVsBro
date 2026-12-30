@@ -270,100 +270,132 @@ export const tankduel = {
   },
 
   render(ctx, s, _localSlot, names) {
-    ctx.fillStyle = '#0B0F1A';
+    // === WII PLAY HAND-CRAFTED WOODEN TOYBOX DESK DIORAMA ===
+    ctx.fillStyle = '#6B4423';
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Clean Blueprint Tactical Arena
-    ctx.fillStyle = '#131A2B';
+    // Warm Honey-Oak Wooden Tabletop Surface
+    ctx.fillStyle = '#EBD3A7';
     ctx.fillRect(ARENA_L, ARENA_T, ARENA_R - ARENA_L, ARENA_B - ARENA_T);
-    ctx.strokeStyle = '#64748B';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(ARENA_L, ARENA_T, ARENA_R - ARENA_L, ARENA_B - ARENA_T);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-    ctx.lineWidth = 1;
-    for (let x = ARENA_L + 40; x < ARENA_R; x += 40) {
-      ctx.beginPath(); ctx.moveTo(x, ARENA_T); ctx.lineTo(x, ARENA_B); ctx.stroke();
-    }
-    for (let y = ARENA_T + 40; y < ARENA_B; y += 40) {
+    // Subtle Plank Joinery & Wood Grain Lines
+    ctx.strokeStyle = 'rgba(139, 90, 43, 0.16)';
+    ctx.lineWidth = 1.5;
+    for (let y = ARENA_T + 56; y < ARENA_B; y += 56) {
       ctx.beginPath(); ctx.moveTo(ARENA_L, y); ctx.lineTo(ARENA_R, y); ctx.stroke();
     }
 
-    // Exact Architectural Cover Blocks
+    // Wooden Drafting Ruler Border Rim with inch tick marks!
+    ctx.strokeStyle = '#5C3A21';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(ARENA_L, ARENA_T, ARENA_R - ARENA_L, ARENA_B - ARENA_T);
+    ctx.strokeStyle = 'rgba(255, 240, 200, 0.35)';
+    ctx.lineWidth = 1.5;
+    for (let x = ARENA_L + 24; x < ARENA_R; x += 24) {
+      ctx.beginPath(); ctx.moveTo(x, ARENA_T - 2); ctx.lineTo(x, ARENA_T - 9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, ARENA_B + 2); ctx.lineTo(x, ARENA_B + 9); ctx.stroke();
+    }
+
+    // Cute yellow wooden #2 pencil resting along top wooden border!
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#29170B';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(92, 52, 136, 9);
+    ctx.strokeRect(92, 52, 136, 9);
+    ctx.fillStyle = '#FDA4AF'; // eraser
+    ctx.fillRect(80, 52, 12, 9); ctx.strokeRect(80, 52, 12, 9);
+    ctx.fillStyle = '#FDE68A'; // sharpened wood cone
+    ctx.beginPath(); ctx.moveTo(228, 52); ctx.lineTo(242, 56.5); ctx.lineTo(228, 61); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Hand-Crafted Painted Wooden Toy Blocks with Recessed Bevels & Painted Toy Accents!
     const blocks = MAPS[s.round % MAPS.length];
-    for (const box of blocks) {
-      ctx.fillStyle = '#26324A';
-      ctx.strokeStyle = '#94A3B8';
+    const blockColors = ['#D97706', '#059669', '#B45309', '#4F46E5', '#C2410C'];
+    for (let idx = 0; idx < blocks.length; idx++) {
+      const box = blocks[idx];
+      const bCol = blockColors[idx % blockColors.length];
+      ctx.fillStyle = 'rgba(69, 36, 12, 0.25)';
+      ctx.fillRect(box.x + 6, box.y + 7, box.w, box.h);
+      ctx.fillStyle = bCol;
+      ctx.strokeStyle = '#29170B';
       ctx.lineWidth = 2;
       ctx.fillRect(box.x, box.y, box.w, box.h);
       ctx.strokeRect(box.x, box.y, box.w, box.h);
-    }
-
-    // Shells
-    for (const bl of s.bullets) {
-      ctx.fillStyle = bl.bounces < 2 ? '#FFD600' : P_COLORS[bl.owner].main;
-      ctx.strokeStyle = '#FFFFFF';
+      // Recessed wooden toy panel frame
+      ctx.strokeStyle = 'rgba(255, 245, 220, 0.35)';
       ctx.lineWidth = 1.5;
+      ctx.strokeRect(box.x + 5, box.y + 5, box.w - 10, box.h - 10);
+      // Subtle painted toy chevron/dot stripe
+      ctx.fillStyle = 'rgba(255, 245, 220, 0.28)';
       ctx.beginPath();
-      ctx.arc(bl.x, bl.y, BULLET_R, 0, Math.PI * 2);
+      ctx.arc(box.x + box.w / 2, box.y + box.h / 2, Math.min(box.w, box.h) * 0.22, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
     }
 
-    // Precision Tanks
+    // Gleaming Brass Bouncing Toy Marbles / Shells!
+    for (const bl of s.bullets) {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.arc(bl.x + 2, bl.y + 3, BULLET_R, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = bl.bounces < 2 ? '#FACC15' : (bl.owner === 0 ? '#0284C7' : '#E11D48');
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath(); ctx.arc(bl.x, bl.y, BULLET_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Adorable Painted Tin/Wooden Toy Tanks!
     for (let i = 0; i < 2; i++) {
       const t = s.tanks[i];
       if (!t.alive) continue;
-      const c = P_COLORS[i];
+      const paint = i === 0 ? '#0284C7' : '#DC2626';
+      const light = i === 0 ? '#38BDF8' : '#F87171';
       ctx.save();
       ctx.translate(t.x, t.y);
 
-      // Reload ring around exact tank boundary!
       if (t.reload > 0) {
         const pct = 1 - t.reload / RELOAD_TICKS;
-        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(0, 0, TANK_R + 6, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#FFD600';
-        ctx.beginPath(); ctx.arc(0, 0, TANK_R + 6, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(41, 23, 11, 0.24)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, TANK_R + 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#D97706';
+        ctx.beginPath(); ctx.arc(0, 0, TANK_R + 7, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2); ctx.stroke();
       } else {
-        // Subtle dotted aim sightline when loaded & ready!
         ctx.save();
         ctx.rotate(t.aimAng);
-        ctx.strokeStyle = `${c.main}66`;
+        ctx.strokeStyle = `${paint}88`;
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 5]);
-        ctx.beginPath();
-        ctx.moveTo(TANK_R + 8, 0);
-        ctx.lineTo(TANK_R + 82, 0);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(TANK_R + 8, 0); ctx.lineTo(TANK_R + 84, 0); ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
       }
 
-      // Hull matching exact collision circle TANK_R
+      // Drop shadow
+      ctx.fillStyle = 'rgba(41, 23, 11, 0.24)';
+      ctx.beginPath(); ctx.arc(3, 4, TANK_R, 0, Math.PI * 2); ctx.fill();
+
+      // Rubber Treads + Painted Hull
       ctx.save();
       ctx.rotate(t.bodyAng);
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = c.main;
+      ctx.fillStyle = '#27272A';
+      ctx.fillRect(-16, -18, 32, 6);
+      ctx.fillRect(-16, 12, 32, 6);
+      ctx.fillStyle = paint;
+      ctx.strokeStyle = '#1C1917';
       ctx.lineWidth = 2;
-      ctx.fillRect(-15, -14, 30, 28);
-      ctx.strokeRect(-15, -14, 30, 28);
+      ctx.beginPath(); ctx.roundRect(-15, -13, 30, 26, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = light;
+      ctx.fillRect(-11, -9, 22, 6);
       ctx.restore();
 
-      // Turret & Barrel
+      // Cute Rounded Turret & Cannon Barrel
       ctx.save();
       ctx.rotate(t.aimAng);
-      ctx.fillStyle = '#E2E8F0';
-      ctx.strokeStyle = '#090B14';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(4, -3.5, 22, 7);
-      ctx.strokeRect(4, -3.5, 22, 7);
-      ctx.fillStyle = t.reload <= 0 ? c.main : '#475569';
-      ctx.beginPath();
-      ctx.arc(0, 0, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 1.75;
+      ctx.fillRect(5, -4, 21, 8);
+      ctx.strokeRect(5, -4, 21, 8);
+      ctx.fillStyle = t.reload <= 0 ? '#FDE047' : light;
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
 
       ctx.restore();

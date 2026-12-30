@@ -213,16 +213,33 @@ export const tronbros = {
   },
 
   render(ctx, s, _localSlot, names) {
-    ctx.fillStyle = '#070A14';
+    // === 80s VAPORWAVE CRT SYNTHWAVE LIGHT-CYCLE ARENA ===
+    const bg = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+    bg.addColorStop(0, '#120826');
+    bg.addColorStop(1, '#240B36');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    ctx.fillStyle = '#0B1020';
-    ctx.strokeStyle = '#00F5D4';
-    ctx.lineWidth = 2;
+    // Arena Recessed Screen
+    ctx.fillStyle = '#0D061E';
     ctx.fillRect(OX, OY, GW * CELL, GH * CELL);
-    ctx.strokeRect(OX, OY, GW * CELL, GH * CELL);
 
-    ctx.strokeStyle = 'rgba(0, 245, 212, 0.06)';
+    // Subtle Synthwave Striped Sun & Wireframe Mountain Horizon embedded in the floor!
+    ctx.save();
+    ctx.beginPath(); ctx.rect(OX, OY, GW * CELL, GH * CELL); ctx.clip();
+    const sunGrad = ctx.createLinearGradient(0, OY + 80, 0, OY + 260);
+    sunGrad.addColorStop(0, 'rgba(253, 224, 71, 0.14)');
+    sunGrad.addColorStop(1, 'rgba(244, 63, 94, 0.16)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath(); ctx.arc(LOGICAL_W / 2, OY + 190, 105, 0, Math.PI * 2); ctx.fill();
+    // Retro scanline slices through sun
+    ctx.fillStyle = '#0D061E';
+    for (let sy = OY + 175; sy < OY + 295; sy += 14) {
+      ctx.fillRect(LOGICAL_W / 2 - 110, sy, 220, 4);
+    }
+
+    // Magenta-Cyan Synthwave Gridlines
+    ctx.strokeStyle = 'rgba(232, 121, 249, 0.11)';
     ctx.lineWidth = 1;
     for (let x = 0; x <= GW; x += 4) {
       ctx.beginPath(); ctx.moveTo(OX + x * CELL, OY); ctx.lineTo(OX + x * CELL, OY + GH * CELL); ctx.stroke();
@@ -230,30 +247,58 @@ export const tronbros = {
     for (let y = 0; y <= GH; y += 4) {
       ctx.beginPath(); ctx.moveTo(OX, OY + y * CELL); ctx.lineTo(OX + GW * CELL, OY + y * CELL); ctx.stroke();
     }
+    ctx.restore();
 
+    ctx.strokeStyle = '#E879F9';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(OX, OY, GW * CELL, GH * CELL);
+
+    // Dual-Core Glowing Neon Light-Cycle Ribbons!
     for (let y = 0; y < GH; y++) {
       for (let x = 0; x < GW; x++) {
         const v = s.grid[y * GW + x];
         if (v === 0) continue;
-        ctx.fillStyle = P_COLORS[v - 1].main;
-        ctx.fillRect(OX + x * CELL + 1, OY + y * CELL + 1, CELL - 2, CELL - 2);
+        const px = OX + x * CELL;
+        const py = OY + y * CELL;
+        ctx.fillStyle = v === 1 ? '#00D4FF' : '#FF2E93';
+        ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(px + 4, py + 4, CELL - 8, CELL - 8);
       }
     }
 
+    // Sleek Pointed Futuristic Light-Cycle Speeders!
+    const angles = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
     for (let i = 0; i < 2; i++) {
       const c = s.cycles[i];
       if (!c.alive) continue;
+      const cx = OX + c.x * CELL + CELL * 0.5;
+      const cy = OY + c.y * CELL + CELL * 0.5;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angles[c.dir]);
+      // Sleek speeder body
       ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = P_COLORS[i].main;
+      ctx.strokeStyle = i === 0 ? '#00D4FF' : '#FF2E93';
       ctx.lineWidth = 2;
-      ctx.fillRect(OX + c.x * CELL - 1, OY + c.y * CELL - 1, CELL + 2, CELL + 2);
-      ctx.strokeRect(OX + c.x * CELL - 1, OY + c.y * CELL - 1, CELL + 2, CELL + 2);
+      ctx.beginPath();
+      ctx.moveTo(11, 0); ctx.lineTo(-7, -6); ctx.lineTo(-5, 0); ctx.lineTo(-7, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Turbo thruster flare!
+      if (c.boosting) {
+        ctx.fillStyle = '#FDE047';
+        ctx.beginPath(); ctx.moveTo(-6, -3); ctx.lineTo(-15, 0); ctx.lineTo(-6, 3); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
 
-      const bx = i === 0 ? OX : OX + GW * CELL - 140;
-      ctx.fillStyle = '#182238';
-      ctx.fillRect(bx, OY + GH * CELL + 8, 140, 7);
-      ctx.fillStyle = P_COLORS[i].accent;
-      ctx.fillRect(bx, OY + GH * CELL + 8, 140 * (c.boost / 100), 7);
+      // Boost Bar
+      const bx = i === 0 ? OX : OX + GW * CELL - 150;
+      ctx.fillStyle = '#1E1136';
+      ctx.fillRect(bx, OY + GH * CELL + 8, 150, 8);
+      ctx.fillStyle = i === 0 ? '#00D4FF' : '#FF2E93';
+      ctx.fillRect(bx, OY + GH * CELL + 8, 150 * (c.boost / 100), 8);
     }
 
     drawScoreHeader(ctx, s.scores[0], s.scores[1], `FIRST TO ${WINS_NEEDED}`, names);

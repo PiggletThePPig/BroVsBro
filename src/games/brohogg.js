@@ -484,175 +484,281 @@ export const brohogg = {
   },
 
   render(ctx, s, _localSlot, names) {
-    drawComicBg(ctx, '#0D1020', 'rgba(255,255,255,0.035)', s.tick);
+    // === UKIYO-E INK-WASH SAMURAI WOODBLOCK STYLE ===
+    const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+    sky.addColorStop(0, '#F7E5C8');
+    sky.addColorStop(0.58, '#F2B880');
+    sky.addColorStop(1, '#D87A56');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
+    // Giant woodblock vermilion rising sun (subtle parallax)
+    const sunX = LOGICAL_W * 0.5 - (s.camX - 960) * 0.08;
+    ctx.fillStyle = '#D6453A';
+    ctx.globalAlpha = 0.72;
+    ctx.beginPath();
+    ctx.arc(sunX, 175, 108, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Distant misty ink mountains & pagoda silhouette (parallax 0.25x)
+    ctx.save();
+    ctx.translate(-Math.round(s.camX * 0.25), 0);
+    ctx.fillStyle = 'rgba(72, 54, 68, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo(0, 440);
+    ctx.lineTo(220, 230); ctx.lineTo(440, 350); ctx.lineTo(680, 190);
+    ctx.lineTo(940, 330); ctx.lineTo(1220, 210); ctx.lineTo(1500, 340);
+    ctx.lineTo(1800, 440);
+    ctx.closePath();
+    ctx.fill();
+
+    // Classic 3-tier pagoda silhouette grounded solidly into the mountain ridge!
+    const px = 710;
+    ctx.fillStyle = 'rgba(48, 36, 48, 0.36)';
+    ctx.fillRect(px - 34, 300, 68, 150); // Stone shrine foundation rooted into mountain!
+    for (let t = 0; t < 3; t++) {
+      const rw = 96 - t * 18;
+      const ry = 290 - t * 30;
+      ctx.beginPath();
+      ctx.moveTo(px - rw / 2 - 12, ry + 12);
+      ctx.lineTo(px + rw / 2 + 12, ry + 12);
+      ctx.lineTo(px + rw / 2 - 4, ry);
+      ctx.lineTo(px - rw / 2 + 4, ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(px - rw * 0.34, ry + 12, rw * 0.68, 22);
+    }
+    ctx.fillRect(px - 2, 185, 4, 46);
+    ctx.restore();
+
+    // World Space!
     ctx.save();
     ctx.translate(-Math.round(s.camX), 0);
 
-    const screenNames = ['LEFT TERRACE · P2 GOAL', 'CENTER BRIDGE', 'RIGHT TERRACE · P1 GOAL'];
-    for (let sc = 0; sc < 3; sc++) {
-      const sx = sc * 960;
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.font = '700 18px "Chakra Petch", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(screenNames[sc], sx + 480, 124);
-
-      if (sc > 0) {
-        ctx.strokeStyle = 'rgba(255,214,0,0.28)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([8, 8]);
-        ctx.beginPath();
-        ctx.moveTo(sx, 72);
-        ctx.lineTo(sx, 480);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+    // Swaying background bamboo stalks along terraces
+    ctx.strokeStyle = 'rgba(46, 74, 58, 0.24)';
+    ctx.lineWidth = 5;
+    for (let bx = 120; bx < WORLD_W; bx += 195) {
+      const sway = Math.sin(s.tick * 0.025 + bx) * 6;
+      ctx.beginPath();
+      ctx.moveTo(bx, 460);
+      ctx.quadraticCurveTo(bx + sway, 260, bx + sway * 1.4, 80);
+      ctx.stroke();
     }
 
-    this._drawGoalGate(ctx, 20, 306, P_COLORS[1].main, 'P2 WIN');
-    this._drawGoalGate(ctx, WORLD_W - 74, 306, P_COLORS[0].main, 'P1 WIN');
+    // Screen Divider Hanging Paper Lanterns
+    for (const sx of [960, 1920]) {
+      ctx.strokeStyle = 'rgba(40, 26, 28, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx, 50); ctx.lineTo(sx, 118); ctx.stroke();
+      ctx.fillStyle = '#E63946';
+      ctx.strokeStyle = '#241819';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath(); ctx.ellipse(sx, 134, 13, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFD166';
+      ctx.fillRect(sx - 8, 114, 16, 5);
+      ctx.fillRect(sx - 8, 150, 16, 5);
+    }
 
-    // Architectural stepped terrain (exact floor coordinates, sharp 2px edges!)
+    // Ornate Torii Victory Gates!
+    this._drawToriiGate(ctx, 20, 306, '#E11D48', 'P2 GOAL');
+    this._drawToriiGate(ctx, WORLD_W - 76, 306, '#0284C7', 'P1 GOAL');
+
+    // Ink-Stone Stepped Temple Terraces (EXACT floor collision heights!)
     ctx.beginPath();
     ctx.moveTo(0, LOGICAL_H + 20);
-    ctx.lineTo(0, 306);
-    ctx.lineTo(480, 306);
-    ctx.lineTo(480, 374);
-    ctx.lineTo(1180, 374);
-    ctx.lineTo(1180, 442);
-    ctx.lineTo(1700, 442);
-    ctx.lineTo(1700, 374);
-    ctx.lineTo(2400, 374);
-    ctx.lineTo(2400, 306);
-    ctx.lineTo(WORLD_W, 306);
+    ctx.lineTo(0, 306); ctx.lineTo(480, 306);
+    ctx.lineTo(480, 374); ctx.lineTo(1180, 374);
+    ctx.lineTo(1180, 442); ctx.lineTo(1700, 442);
+    ctx.lineTo(1700, 374); ctx.lineTo(2400, 374);
+    ctx.lineTo(2400, 306); ctx.lineTo(WORLD_W, 306);
     ctx.lineTo(WORLD_W, LOGICAL_H + 20);
     ctx.closePath();
-    ctx.fillStyle = '#181E34';
+    ctx.fillStyle = '#2A232B';
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = '#64748B';
+    ctx.strokeStyle = '#141016';
     ctx.stroke();
 
-    // Crisp top walking surface line
+    // Subtle stone masonry lines & vermilion-moss top trim
     const segments = [
       [0, 480, 306], [480, 1180, 374], [1180, 1700, 442], [1700, 2400, 374], [2400, WORLD_W, 306]
     ];
-    ctx.fillStyle = '#F59E0B';
     for (const [x1, x2, y] of segments) {
-      ctx.fillRect(x1, y, x2 - x1, 4);
+      ctx.fillStyle = '#524552';
+      ctx.fillRect(x1, y, x2 - x1, 7);
+      ctx.fillStyle = '#84A98C';
+      ctx.fillRect(x1, y, x2 - x1, 3);
     }
 
-    // Thrown/dropped swords with glowing lethal point
+    // Thrown/dropped katanas with gleaming diamond point
     for (const sw of s.swords) {
       const tipX = sw.x + sw.dir * 24;
       const hiltX = sw.x - sw.dir * 24;
-      ctx.strokeStyle = '#E2E8F0';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(hiltX, sw.y);
-      ctx.lineTo(tipX, sw.y);
+      ctx.strokeStyle = '#1E1B18';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(hiltX, sw.y); ctx.lineTo(tipX, sw.y); ctx.stroke();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
       ctx.stroke();
-      // Exact glowing diamond point!
-      if (sw.lethal) {
-        this._drawSwordPoint(ctx, tipX, sw.y, sw.dir, '#FFD600');
-      }
+      if (sw.lethal) this._drawSwordPoint(ctx, tipX, sw.y, sw.dir, '#FFD600');
     }
 
-    // Draw Precision Fencers (body matches exact hurtbox pixel-for-pixel!)
+    // Draw Stylish Samurai Fencers (exact hurtbox width/height preserved!)
     for (let i = 0; i < 2; i++) {
       const b = s.bros[i];
       if (b.dead) continue;
-      const c = P_COLORS[i];
       const hb = getHurtbox(b);
+      const robeCol = i === 0 ? '#1B365D' : '#6B1829';
+      const scarfCol = i === 0 ? '#00D4FF' : '#FF4D6D';
 
       ctx.save();
-      // Exact body hurtbox silhouette
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 2;
-      ctx.fillRect(hb.x1, hb.y1 + 16, BODY_HALF_W * 2, hb.h - 16);
-      ctx.strokeRect(hb.x1, hb.y1 + 16, BODY_HALF_W * 2, hb.h - 16);
-
-      // Crisp legs inside hurtbox width
-      const stride = Math.abs(b.vx) > 0.5 && b.grounded ? Math.sin(s.tick * 0.45) * 7 : 4;
-      ctx.strokeStyle = c.light;
-      ctx.lineWidth = 2.5;
+      // Fluttering animated silk scarf trailing behind neck!
+      const wave = Math.sin(s.tick * 0.25 + i * 2) * 5;
+      ctx.fillStyle = scarfCol;
+      ctx.strokeStyle = '#141016';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(b.x - 4, b.y - 16);
-      ctx.lineTo(b.x - 4 - stride, b.y);
-      ctx.moveTo(b.x + 4, b.y - 16);
-      ctx.lineTo(b.x + 4 + stride, b.y);
+      ctx.moveTo(b.x - b.facing * 4, hb.y1 + 17);
+      ctx.quadraticCurveTo(b.x - b.facing * 20, hb.y1 + 13 + wave, b.x - b.facing * 32, hb.y1 + 21 - wave * 0.5);
+      ctx.lineTo(b.x - b.facing * 28, hb.y1 + 27 - wave * 0.5);
+      ctx.quadraticCurveTo(b.x - b.facing * 16, hb.y1 + 21 + wave, b.x - b.facing * 4, hb.y1 + 23);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
 
-      // Head cleanly aligned to top of exact hurtbox
-      drawBroHead(ctx, b.x, hb.y1 + 10, 10, i, { facing: b.facing, expr: b.hitstun > 0 ? 'hurt' : 'hype' });
+      // Legs
+      const stride = Math.abs(b.vx) > 0.5 && b.grounded ? Math.sin(s.tick * 0.45) * 8 : 5;
+      ctx.strokeStyle = '#141016';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(b.x - 4, b.y - 17); ctx.lineTo(b.x - 4 - stride, b.y);
+      ctx.moveTo(b.x + 4, b.y - 17); ctx.lineTo(b.x + 4 + stride, b.y);
+      ctx.stroke();
 
-      // Exact Precision Sword & Glowing Lethal Point!
+      // Samurai Haori Coat matching EXACT hurtbox bounds!
+      ctx.fillStyle = robeCol;
+      ctx.strokeStyle = '#141016';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.roundRect(hb.x1, hb.y1 + 16, BODY_HALF_W * 2, hb.h - 24, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Sash belt
+      ctx.fillStyle = scarfCol;
+      ctx.fillRect(hb.x1, hb.y1 + hb.h - 22, BODY_HALF_W * 2, 4);
+
+      // Head + Iconic Conical Straw Samurai Hat (Kasa)!
+      ctx.fillStyle = '#FCD9B6';
+      ctx.beginPath();
+      ctx.arc(b.x, hb.y1 + 10, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Determined eye dot
+      ctx.fillStyle = '#141016';
+      ctx.fillRect(b.x + b.facing * 3, hb.y1 + 9, 2.5, 2.5);
+
+      // Sleek bamboo kasa hat perched crisply on top of hurtbox!
+      ctx.fillStyle = i === 0 ? '#E8D5A7' : '#D4B483';
+      ctx.beginPath();
+      ctx.moveTo(b.x - 16, hb.y1 + 6);
+      ctx.lineTo(b.x, hb.y1 - 3);
+      ctx.lineTo(b.x + 16, hb.y1 + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Razor-sharp katana + unmistakable glowing diamond SWORD POINT!
       if (b.hasSword) {
         const g = getSwordGeom(b);
-        // Hilt & guard
-        ctx.strokeStyle = c.main;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(b.x + b.facing * 4, g.bladeY);
-        ctx.lineTo(g.hiltX, g.bladeY);
+        ctx.strokeStyle = '#141016';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(b.x + b.facing * 4, g.bladeY); ctx.lineTo(g.hiltX, g.bladeY); ctx.stroke();
+
+        // Tsuba guard
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(g.hiltX, g.bladeY - 6); ctx.lineTo(g.hiltX, g.bladeY + 6); ctx.stroke();
+
+        // Crisp Katana Blade (dark edge + gleaming white steel)
+        ctx.strokeStyle = '#141016';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(g.hiltX, g.bladeY); ctx.lineTo(g.tipX, g.tipY); ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.75;
         ctx.stroke();
 
-        ctx.strokeStyle = '#94A3B8';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(g.hiltX, g.bladeY - 7);
-        ctx.lineTo(g.hiltX, g.bladeY + 7);
-        ctx.stroke();
-
-        // Thin razor-sharp steel blade (2px!)
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(g.hiltX, g.bladeY);
-        ctx.lineTo(g.tipX, g.tipY);
-        ctx.stroke();
-
-        // Unmistakable Glowing Diamond SWORD POINT at EXACT lethal (tipX, tipY)!
-        this._drawSwordPoint(ctx, g.tipX, g.tipY, b.facing, b.lungeTimer > 8 ? '#FFD600' : c.main);
+        this._drawSwordPoint(ctx, g.tipX, g.tipY, b.facing, b.lungeTimer > 8 ? '#FFD600' : scarfCol);
       }
 
       ctx.restore();
     }
 
     ctx.restore();
+
+    // Floating Drifting Sakura Petals across screen!
+    ctx.fillStyle = '#FFB7C5';
+    for (let p = 0; p < 14; p++) {
+      const px = ((p * 97 - s.tick * (0.7 + (p % 3) * 0.25)) % (LOGICAL_W + 40) + LOGICAL_W + 40) % (LOGICAL_W + 40) - 20;
+      const py = ((p * 61 + s.tick * (0.45 + (p % 2) * 0.2) + Math.sin(s.tick * 0.04 + p) * 14) % LOGICAL_H);
+      ctx.beginPath();
+      ctx.ellipse(px, py, 4, 2, (s.tick * 0.04 + p) % 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     this._drawHud(ctx, s, names);
   },
 
   _drawSwordPoint(ctx, tx, ty, dir, color) {
     ctx.save();
     ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.75;
+    ctx.strokeStyle = '#141016';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(tx + dir * 4, ty);
-    ctx.lineTo(tx - dir * 5, ty - 4);
+    ctx.moveTo(tx + dir * 5, ty);
+    ctx.lineTo(tx - dir * 5, ty - 4.5);
     ctx.lineTo(tx - dir * 2, ty);
-    ctx.lineTo(tx - dir * 5, ty + 4);
+    ctx.lineTo(tx - dir * 5, ty + 4.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 2.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   },
 
-  _drawGoalGate(ctx, x, floorY, color, label) {
+  _drawToriiGate(ctx, x, floorY, color, label) {
     ctx.save();
+    // Classic Vermilion Torii Shrine Gate!
     ctx.fillStyle = color;
-    ctx.globalAlpha = 0.16;
-    ctx.fillRect(x, floorY - 120, 54, 120);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = '#141016';
     ctx.lineWidth = 2;
-    ctx.strokeRect(x, floorY - 120, 54, 120);
-    ctx.fillStyle = color;
-    ctx.font = '700 12px "Chakra Petch", sans-serif';
+    // Two pillars
+    ctx.fillRect(x + 8, floorY - 108, 9, 108);
+    ctx.strokeRect(x + 8, floorY - 108, 9, 108);
+    ctx.fillRect(x + 42, floorY - 108, 9, 108);
+    ctx.strokeRect(x + 42, floorY - 108, 9, 108);
+    // Lower tie-beam
+    ctx.fillRect(x + 2, floorY - 88, 55, 8);
+    ctx.strokeRect(x + 2, floorY - 88, 55, 8);
+    // Curved top lintel
+    ctx.beginPath();
+    ctx.moveTo(x - 6, floorY - 114);
+    ctx.quadraticCurveTo(x + 29, floorY - 106, x + 64, floorY - 114);
+    ctx.lineTo(x + 62, floorY - 103);
+    ctx.quadraticCurveTo(x + 29, floorY - 98, x - 4, floorY - 103);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#141016';
+    ctx.font = '900 11px "Chakra Petch", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(label, x + 27, floorY - 130);
+    ctx.fillText(label, x + 29, floorY - 122);
     ctx.restore();
   },
 

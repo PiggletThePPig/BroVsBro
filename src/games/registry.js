@@ -1,10 +1,12 @@
-// Complete 12-Game Catalogue Registry for Bro Vs Bro!
+// Complete 14-Game Catalogue Registry for Bro Vs Bro!
 
 import { brohogg } from './brohogg.js';
 import { slapdown } from './slapdown.js';
 import { bumperbros } from './bumperbros.js';
 import { streetbro } from './streetbro.js';
 import { airbrockey } from './airbrockey.js';
+import { palmpush } from './palmpush.js';
+import { pointslap } from './pointslap.js';
 import { highnoon } from './highnoon.js';
 import { smashball } from './smashball.js';
 import { tankduel } from './tankduel.js';
@@ -19,6 +21,8 @@ export const GAMES = [
   bumperbros,
   streetbro,
   airbrockey,
+  palmpush,
+  pointslap,
   highnoon,
   smashball,
   tankduel,
@@ -36,10 +40,12 @@ export const GAME_ICONS = {
   bumperbros: '🏐',
   streetbro: '🥊',
   airbrockey: '🏒',
+  palmpush: '🤲',
+  pointslap: '👆',
   highnoon: '🤠',
   smashball: '⚾',
   tankduel: '🎯',
-  hexdrop: '🧊',
+  hexdrop: '☁️',
   brovolley: '🏖️',
   tronbros: '⚡',
   crownchase: '👑'

@@ -5,7 +5,8 @@
 //   3) Zero NaN / Infinity corruption and valid gameplay progression under AI bots!
 
 import assert from 'node:assert/strict';
-import { GAMES } from '../src/games/registry.js';
+import { GAMES, GAME_BY_ID } from '../src/games/registry.js';
+import { BTN } from '../src/engine/input.js';
 import { hashState, cloneState } from '../src/engine/detMath.js';
 import { RollbackRunner } from '../src/engine/rollback.js';
 
@@ -42,7 +43,7 @@ function makeInputStream(seed, frames) {
 }
 
 // Test 1: Pure Determinism & Zero-NaN for every mini-game
-console.log('=== 1. PURE DETERMINISM & ZERO-NAN CHECK (12 GAMES) ===');
+console.log(`=== 1. PURE DETERMINISM & ZERO-NAN CHECK (${GAMES.length} GAMES) ===`);
 for (const game of GAMES) {
   const seed = 0x2026cafe;
   const in0 = makeInputStream(seed ^ 1, 360);
@@ -64,7 +65,7 @@ for (const game of GAMES) {
 }
 
 // Test 2: Full Dual-Peer GGPO Rollback Simulation (artificial 4-frame latency + 15% packet drop!)
-console.log('\n=== 2. DUAL-PEER GGPO ROLLBACK + PACKET LOSS TEST (12 GAMES) ===');
+console.log(`\n=== 2. DUAL-PEER GGPO ROLLBACK + PACKET LOSS TEST (${GAMES.length} GAMES) ===`);
 for (const game of GAMES) {
   const seed = 0x98765432;
   const FRAMES = 240;
@@ -139,7 +140,7 @@ for (const game of GAMES) {
 }
 
 // Test 3: Bot vs Bot Playthrough Sanity (verifies games play cleanly & can finish!)
-console.log('\n=== 3. BOT VS BOT PLAYTHROUGH CHECK (12 GAMES) ===');
+console.log(`\n=== 3. BOT VS BOT PLAYTHROUGH CHECK (${GAMES.length} GAMES) ===`);
 for (const game of GAMES) {
   const s = game.init(0x77771234);
   let steps = 0;
@@ -156,4 +157,47 @@ for (const game of GAMES) {
   );
 }
 
-console.log('\nALL 12 MINI-GAMES PASSED DETERMINISM, GGPO ROLLBACK & BOT SANITY TESTS!');
+console.log('\n=== 4. PALM PUSH EXACT PHYSICS & FEEL CHECK ===');
+{
+  const pp = GAME_BY_ID.palmpush;
+  const N = { b: 0, ax: 0, ay: 0 };
+  const S = { b: BTN.ACT1, ax: 0, ay: 0 };
+
+  // Helper: P0 performs double-tap + holdTicks charge + release while P1 runs custom fn(t)
+  function runScenario(holdTicks, p1Fn) {
+    const st = pp.init(42);
+    // Tap 1 (t=0..2), release (t=3..5), Tap 2 hold (t=6..6+holdTicks), release -> push resolves!
+    for (let t = 0; t < 6 + holdTicks + 25; t++) {
+      const i0 = (t <= 2 || (t >= 6 && t < 6 + holdTicks)) ? S : N;
+      const i1 = p1Fn(t, 6 + holdTicks);
+      pp.step(st, i0, i1, []);
+    }
+    return st;
+  }
+
+  // A: Push vs Loose -> defender barely knocked back, attacker rocks forward!
+  const vsLoose = runScenario(120, () => N);
+  // B: Push vs Settled Stiff (holding from t=0) -> solid knockback
+  const vsSettled = runScenario(120, () => S);
+  // C: Push vs Freshly Stiffening (P1 taps right at releaseTick) -> MUCH heavier transfer than settled!
+  const vsFresh = runScenario(120, (t, rel) => (t >= rel ? S : N));
+  assert.ok(vsFresh.bros[1].lean < vsSettled.bros[1].lean || vsFresh.scores[0] > vsSettled.scores[0],
+    'Fresh stiffening must transfer more momentum than settled stiff!');
+  assert.ok(Math.abs(vsLoose.bros[1].lean) < Math.abs(vsSettled.bros[1].lean) || vsSettled.scores[0] > vsLoose.scores[0],
+    'Loose hands must absorb much more force than stiff hands!');
+
+  // D: Simultaneous Big Push Clash -> whoever started FIRST wins momentum advantage!
+  const clash = pp.init(99);
+  for (let t = 0; t < 240; t++) {
+    // Both charge big ~140-tick push; P0 releases at t=150, P1 releases 2 frames LATER at t=152!
+    const i0 = (t <= 2 || (t >= 6 && t < 150)) ? S : N;
+    const i1 = (t <= 2 || (t >= 6 && t < 152)) ? S : N;
+    pp.step(clash, i0, i1, []);
+  }
+  assert.ok(clash.scores[0] > 0 || clash.bros[1].lean < clash.bros[0].lean,
+    'First-mover in a mutual big push clash must hold the momentum advantage!');
+
+  console.log(`  [PASS] Loose(p1Lean=${vsLoose.bros[1].lean.toFixed(2)}) < Settled(${vsSettled.bros[1].lean.toFixed(2)}, sc=${vsSettled.scores[0]}) < FreshStiff(${vsFresh.bros[1].lean.toFixed(2)}, sc=${vsFresh.scores[0]}) | First-Mover Clash P0Score=${clash.scores[0]} P1Lean=${clash.bros[1].lean.toFixed(2)}`);
+}
+
+console.log(`\nALL ${GAMES.length} MINI-GAMES PASSED DETERMINISM, GGPO ROLLBACK & BOT SANITY TESTS!`);

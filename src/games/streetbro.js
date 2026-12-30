@@ -357,31 +357,88 @@ export const streetbro = {
   },
 
   render(ctx, s, _localSlot, names) {
-    // Sleek dark esports training/dojo arena (zero distracting clutter!)
-    drawComicBg(ctx, '#0E1220', 'rgba(255,255,255,0.03)', s.tick);
+    // === GOLDEN-HOUR NEON CHINATOWN 90s ARCADE ALLEY ===
+    const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+    sky.addColorStop(0, '#2B193D');
+    sky.addColorStop(0.5, '#7A2E4D');
+    sky.addColorStop(1, '#D96B43');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, LOGICAL_W, FLOOR_Y);
 
-    // Crisp horizontal arena floor
-    ctx.fillStyle = '#182034';
-    ctx.fillRect(0, FLOOR_Y, LOGICAL_W, LOGICAL_H - FLOOR_Y);
-    ctx.strokeStyle = '#64748B';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, FLOOR_Y);
-    ctx.lineTo(LOGICAL_W, FLOOR_Y);
-    ctx.stroke();
+    // Warm brick alleyway tenement silhouettes (low-contrast warm depth!)
+    const buildings = [
+      [0, 120, 155, '#3A1D35'], [155, 165, 130, '#2E162B'], [285, 140, 160, '#3D2038'],
+      [515, 135, 155, '#3D2038'], [670, 175, 145, '#2E162B'], [815, 115, 145, '#3A1D35']
+    ];
+    for (const [bx, by, bw, col] of buildings) {
+      ctx.fillStyle = col;
+      ctx.fillRect(bx, by, bw, FLOOR_Y - by);
+      // Organic varied lit/unlit apartment windows
+      for (let wy = by + 24; wy < FLOOR_Y - 70; wy += 36) {
+        for (let wx = bx + 18; wx < bx + bw - 22; wx += 34) {
+          const lit = ((wx * 7 + wy * 13) % 5) < 2;
+          ctx.fillStyle = lit ? 'rgba(255, 220, 130, 0.28)' : 'rgba(18, 10, 22, 0.35)';
+          ctx.fillRect(wx, wy, 15, 20);
+        }
+      }
+    }
+    // Rooftop water tower silhouette for urban depth
+    ctx.fillStyle = '#251224';
+    ctx.fillRect(202, 128, 36, 28);
+    ctx.beginPath(); ctx.moveTo(198, 128); ctx.lineTo(220, 112); ctx.lineTo(242, 128); ctx.closePath(); ctx.fill();
+    ctx.fillRect(208, 156, 4, 14); ctx.fillRect(228, 156, 4, 14);
 
-    // Exact distance markers on floor (helps footsies spacing!)
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1.5;
-    for (let x = 120; x <= LOGICAL_W - 120; x += 80) {
-      ctx.beginPath();
-      ctx.moveTo(x, FLOOR_Y);
-      ctx.lineTo(x, FLOOR_Y + (x === LOGICAL_W / 2 ? 16 : 8));
-      ctx.stroke();
+    // Glowing Vertical 90s Neon Street Signs ("BRO", "DOJO", "KO")
+    const signs = [
+      { x: 112, y: 155, txt: 'DOJO', col: '#00F5D4' },
+      { x: 822, y: 155, txt: 'RAMEN', col: '#FF5C8A' }
+    ];
+    for (const sg of signs) {
+      ctx.fillStyle = 'rgba(18, 12, 26, 0.78)';
+      ctx.strokeStyle = sg.col;
+      ctx.lineWidth = 1.75;
+      ctx.fillRect(sg.x, sg.y, 32, 112);
+      ctx.strokeRect(sg.x, sg.y, 32, 112);
+      ctx.fillStyle = sg.col;
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      for (let c = 0; c < sg.txt.length; c++) {
+        ctx.fillText(sg.txt[c], sg.x + 16, sg.y + 22 + c * 20);
+      }
     }
 
-    // Draw Sleek Articulated Fighters
-    for (let i = 0; i < 2; i++) {
+    // Overhead Lantern Cable draping across alley
+    ctx.strokeStyle = 'rgba(20, 14, 24, 0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(80, 126);
+    ctx.quadraticCurveTo(LOGICAL_W / 2, 186, LOGICAL_W - 80, 126);
+    ctx.stroke();
+    for (let lx = 200; lx <= 760; lx += 140) {
+      const ly = 136 + Math.sin(((lx - 80) / 800) * Math.PI) * 32;
+      ctx.fillStyle = '#FB923C';
+      ctx.beginPath(); ctx.ellipse(lx, ly + 8, 8, 10, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Asphalt Street Sidewalk Floor
+    ctx.fillStyle = '#2B2838';
+    ctx.fillRect(0, FLOOR_Y, LOGICAL_W, LOGICAL_H - FLOOR_Y);
+    ctx.fillStyle = '#4A4458';
+    ctx.fillRect(0, FLOOR_Y, LOGICAL_W, 8);
+    ctx.strokeStyle = '#181420';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, FLOOR_Y); ctx.lineTo(LOGICAL_W, FLOOR_Y); ctx.stroke();
+
+    // Street curb cracks / spacing marks
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    for (let x = 120; x <= LOGICAL_W - 120; x += 80) {
+      ctx.beginPath(); ctx.moveTo(x, FLOOR_Y + 8); ctx.lineTo(x + (x - LOGICAL_W / 2) * 0.2, LOGICAL_H); ctx.stroke();
+    }
+
+    // Draw Stylish 90s Street Fighters (actively attacking fighter renders cleanly ON TOP!)
+    const fOrder = s.fighters[0].move ? [1, 0] : [0, 1];
+    for (const i of fOrder) {
       this._drawPrecisionFighter(ctx, s.fighters[i], s.tick);
     }
 
@@ -392,103 +449,129 @@ export const streetbro = {
   },
 
   _drawPrecisionFighter(ctx, f, tick) {
-    const c = P_COLORS[f.slot];
     const dir = f.facing;
     const h = f.crouching ? CROUCH_H : STAND_H;
     const box = getAttackBox(f);
     const isPunching = box && box.spec.kind === 'punch';
     const isKicking = box && box.spec.kind === 'kick';
 
+    const giMain = f.slot === 0 ? '#0284C7' : '#E11D48';
+    const giLight = f.slot === 0 ? '#38BDF8' : '#FB7185';
+    const pants = f.slot === 0 ? '#1E293B' : '#3F1D2B';
+    const skin = '#FCD9B6';
+
     const hipY = f.y - (f.crouching ? 24 : 44);
     const shoulderY = f.y - (f.crouching ? 50 : 78);
-    const headY = f.y - h + 12;
-    const idleBob = f.grounded && !f.move ? Math.sin(tick * 0.14 + f.slot) * 2 : 0;
-    const stride = Math.abs(f.vx) > 0.5 && f.grounded ? Math.sin(tick * 0.36) * 10 : 0;
+    const headY = f.y - h + 13;
+    const idleBob = f.grounded && !f.move ? Math.sin(tick * 0.15 + f.slot) * 2 : 0;
+    const stride = Math.abs(f.vx) > 0.5 && f.grounded ? Math.sin(tick * 0.38) * 10 : 0;
 
     ctx.save();
 
     // Ground shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.beginPath();
-    ctx.ellipse(f.x, FLOOR_Y + 2, 24, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(f.x, FLOOR_Y + 3, 25, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // --- BACK LEG ---
-    ctx.strokeStyle = c.dark;
-    ctx.lineWidth = 8;
+    // --- BACK LEG (Tapered Martial Arts Trousers + Sneaker) ---
+    ctx.strokeStyle = pants;
+    ctx.lineWidth = 10;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(f.x - dir * 6, hipY);
-    ctx.lineTo(f.x - dir * 14 - stride, (hipY + f.y) * 0.5);
-    ctx.lineTo(f.x - dir * 16 - stride, f.y - 3);
+    ctx.moveTo(f.x - dir * 5, hipY);
+    ctx.lineTo(f.x - dir * 13 - stride, (hipY + f.y) * 0.5);
+    ctx.lineTo(f.x - dir * 16 - stride, f.y - 4);
     ctx.stroke();
 
-    // --- FRONT LEG (or EXTENDED KICK LEG matching exact hitbox!) ---
-    ctx.strokeStyle = isKicking && box.isActive ? '#FFD600' : c.main;
-    ctx.lineWidth = 8;
+    // --- FRONT LEG (or EXTENDED KICK matching EXACT hitbox!) ---
+    ctx.strokeStyle = isKicking && box.isActive ? '#FFD600' : pants;
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.moveTo(f.x + dir * 6, hipY);
+    ctx.moveTo(f.x + dir * 5, hipY);
     if (isKicking) {
-      // Exact visual foot matches box.tipX & box.yCenter!
       ctx.lineTo((f.x + box.tipX) * 0.5, (hipY + box.yCenter) * 0.5);
       ctx.lineTo(box.tipX, box.yCenter);
     } else {
-      ctx.lineTo(f.x + dir * 14 + stride, (hipY + f.y) * 0.5);
-      ctx.lineTo(f.x + dir * 16 + stride, f.y - 3);
+      ctx.lineTo(f.x + dir * 13 + stride, (hipY + f.y) * 0.5);
+      ctx.lineTo(f.x + dir * 16 + stride, f.y - 4);
     }
     ctx.stroke();
 
-    // Crisp Foot / Boot Cap
+    // Street Sneaker Cap (exact kick strike tip!)
     const footX = isKicking ? box.tipX : f.x + dir * 16 + stride;
-    const footY = isKicking ? box.yCenter : f.y - 3;
-    ctx.fillStyle = isKicking && box.isActive ? '#FFFFFF' : '#E2E8F0';
-    ctx.strokeStyle = '#090B14';
+    const footY = isKicking ? box.yCenter : f.y - 4;
+    ctx.fillStyle = isKicking && box.isActive ? '#FFD600' : '#FFFFFF';
+    ctx.strokeStyle = '#141016';
     ctx.lineWidth = 1.75;
     ctx.beginPath();
-    ctx.arc(footX, footY, isKicking ? 7 : 5, 0, Math.PI * 2);
+    ctx.ellipse(footX, footY, 9, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // --- SLEEK ATHLETIC TORSO ---
-    ctx.fillStyle = c.dark;
-    ctx.strokeStyle = c.main;
+    // --- SLEEVELESS STREET FIGHTER GI TORSO + BELT ---
+    ctx.fillStyle = giMain;
+    ctx.strokeStyle = '#141016';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(f.x - 14, shoulderY + idleBob);
-    ctx.lineTo(f.x + 14, shoulderY + idleBob);
-    ctx.lineTo(f.x + 11, hipY + 4);
-    ctx.lineTo(f.x - 11, hipY + 4);
+    ctx.moveTo(f.x - 15, shoulderY + idleBob);
+    ctx.lineTo(f.x + 15, shoulderY + idleBob);
+    ctx.lineTo(f.x + 12, hipY + 4);
+    ctx.lineTo(f.x - 12, hipY + 4);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // --- SHARP HEAD + VISOR ---
-    ctx.fillStyle = f.hitstun > 0 ? '#FFE600' : c.main;
-    ctx.strokeStyle = '#090B14';
+    // Black Belt with hanging sash end
+    ctx.fillStyle = '#18181B';
+    ctx.fillRect(f.x - 12, hipY - 5, 24, 6);
+
+    // --- STYLISH HEAD + SPIKY HAIR + FLOWING HEADBAND! ---
+    const hx = f.x + (f.hitstun > 0 ? -dir * 5 : 0);
+    const hy = headY + idleBob;
+    // Fluttering headband tails
+    ctx.fillStyle = '#FFD600';
+    ctx.beginPath();
+    ctx.moveTo(hx - dir * 10, hy - 4);
+    ctx.lineTo(hx - dir * 26, hy - 8 + Math.sin(tick * 0.25 + f.slot) * 3);
+    ctx.lineTo(hx - dir * 22, hy + 1 + Math.sin(tick * 0.25 + f.slot) * 3);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = f.hitstun > 0 ? '#FFE66D' : skin;
+    ctx.strokeStyle = '#141016';
     ctx.lineWidth = 1.75;
     ctx.beginPath();
-    ctx.arc(f.x + (f.hitstun > 0 ? -dir * 5 : 0), headY + idleBob, 12, 0, Math.PI * 2);
+    ctx.arc(hx, hy, 12, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#090B14';
-    ctx.fillRect(f.x + (dir === 1 ? 1 : -12), headY + idleBob - 4, 11, 5);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(f.x + (dir === 1 ? 6 : -10), headY + idleBob - 3, 4, 3);
 
-    // --- REAR GUARD ARM & ALWAYS-VISIBLE REAR FIST ---
+    // Spiky Fighter Hair
+    ctx.fillStyle = f.slot === 0 ? '#1E293B' : '#451A03';
+    ctx.beginPath();
+    ctx.arc(hx - dir * 2, hy - 4, 12, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.fill();
+    // Yellow headband wrap
+    ctx.fillStyle = '#FFD600';
+    ctx.fillRect(hx - 12, hy - 7, 24, 4);
+    // Sharp eye
+    ctx.fillStyle = '#141016';
+    ctx.fillRect(hx + dir * 5, hy - 2, 3, 3);
+
+    // --- REAR GUARD ARM & ALWAYS-VISIBLE TAPED FIST ---
     const rearFistX = f.blocking ? f.x + dir * 20 : f.x + dir * 14;
     const rearFistY = f.blocking ? shoulderY + 4 : shoulderY + 14 + idleBob;
-    ctx.strokeStyle = c.dark;
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 6.5;
     ctx.beginPath();
     ctx.moveTo(f.x - dir * 8, shoulderY + 4 + idleBob);
     ctx.lineTo(f.x - dir * 2, shoulderY + 20 + idleBob);
     ctx.lineTo(rearFistX, rearFistY);
     ctx.stroke();
-    this._drawGlovedFist(ctx, rearFistX, rearFistY, 7, f.blocking ? '#A5F3FC' : c.light);
+    this._drawGlovedFist(ctx, rearFistX, rearFistY, 7.5, f.blocking ? '#A5F3FC' : giLight);
 
-    // --- LEAD ARM & ALWAYS-VISIBLE LEAD FIST (extends straight to exact punch hitbox!) ---
+    // --- LEAD ARM & ALWAYS-VISIBLE TAPED FIST (EXACT Punch Hitbox!) ---
     let leadFistX = f.blocking ? f.x + dir * 24 : f.x + dir * 25;
     let leadFistY = f.blocking ? shoulderY - 2 : shoulderY + 6 + idleBob;
     if (isPunching) {
@@ -496,42 +579,42 @@ export const streetbro = {
       leadFistY = box.yCenter;
     }
 
-    ctx.strokeStyle = isPunching && box.isActive ? '#FFD600' : c.main;
-    ctx.lineWidth = 6.5;
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.moveTo(f.x + dir * 6, shoulderY + 4 + idleBob);
-    if (isPunching) {
-      ctx.lineTo(leadFistX, leadFistY);
-    } else {
+    if (isPunching) ctx.lineTo(leadFistX, leadFistY);
+    else {
       ctx.lineTo(f.x + dir * 14, shoulderY + 20 + idleBob);
       ctx.lineTo(leadFistX, leadFistY);
     }
     ctx.stroke();
 
-    // Always-visible Lead Gloved Fist!
+    // Crisp kinetic white smear on active punches & kicks!
+    if (box && box.isActive) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(f.x + dir * 20, box.yCenter);
+      ctx.lineTo(box.tipX, box.yCenter);
+      ctx.stroke();
+    }
+
     this._drawGlovedFist(
       ctx,
       leadFistX,
       leadFistY,
-      isPunching && box.isActive ? 9 : 7.5,
+      isPunching && box.isActive ? 9.5 : 8,
       isPunching && box.isActive ? '#FFD600' : f.blocking ? '#A5F3FC' : '#FFFFFF'
     );
 
-    // Crisp Vertical Guard Barrier Line when Blocking!
     if (f.blocking) {
       ctx.strokeStyle = '#A5F3FC';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(f.x + dir * 30, f.y - h + 6);
-      ctx.lineTo(f.x + dir * 30, f.y - 6);
+      ctx.moveTo(f.x + dir * 31, f.y - h + 6);
+      ctx.lineTo(f.x + dir * 31, f.y - 6);
       ctx.stroke();
-    }
-
-    // Brief razor-sharp strike flash on exact active hitbox!
-    if (box && box.isActive) {
-      ctx.strokeStyle = 'rgba(255, 214, 0, 0.7)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(box.x, box.y, box.w, box.h);
     }
 
     ctx.restore();

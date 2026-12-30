@@ -255,85 +255,183 @@ export const crownchase = {
   },
 
   render(ctx, s, _localSlot, names) {
-    drawComicBg(ctx, '#0D1322', 'rgba(255,255,255,0.03)', s.tick);
+    // === STORYBOOK PAPER-THEATER ROYAL CASTLE COURTYARD ===
+    const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+    sky.addColorStop(0, '#1E1B4B');
+    sky.addColorStop(0.65, '#312E81');
+    sky.addColorStop(1, '#4C1D95');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, LOGICAL_W, FLOOR_Y);
 
-    // Main Floor
-    ctx.fillStyle = '#182235';
+    // Twinkling Storybook Stars & Warm Crescent Moon!
+    ctx.fillStyle = '#FEF08A';
+    for (let st = 0; st < 22; st++) {
+      const sx = (st * 97 + 40) % LOGICAL_W;
+      const sy = 64 + (st * 43) % 210;
+      const tw = 1.5 + Math.sin(s.tick * 0.08 + st) * 0.8;
+      ctx.fillRect(sx, sy, tw, tw);
+    }
+    ctx.beginPath(); ctx.arc(825, 118, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#241F58';
+    ctx.beginPath(); ctx.arc(836, 111, 24, 0, Math.PI * 2); ctx.fill();
+
+    // Distant Castle Battlement Towers with Glowing Arched Windows & Pennants (cleanly clear of crown!)
+    for (const [tx, tw, th] of [[40, 102, 265], [818, 102, 265], [420, 120, 138]]) {
+      ctx.fillStyle = '#242054';
+      ctx.strokeStyle = '#141136';
+      ctx.lineWidth = 2;
+      ctx.fillRect(tx, FLOOR_Y - th, tw, th);
+      ctx.strokeRect(tx, FLOOR_Y - th, tw, th);
+      for (let m = tx; m < tx + tw - 8; m += 24) {
+        ctx.fillRect(m, FLOOR_Y - th - 14, 14, 14);
+        ctx.strokeRect(m, FLOOR_Y - th - 14, 14, 14);
+      }
+      // Warm glowing arched castle window!
+      ctx.fillStyle = '#FDE047';
+      ctx.beginPath();
+      ctx.arc(tx + tw / 2, FLOOR_Y - th + 48, 10, Math.PI, 0);
+      ctx.lineTo(tx + tw / 2 + 10, FLOOR_Y - th + 72);
+      ctx.lineTo(tx + tw / 2 - 10, FLOOR_Y - th + 72);
+      ctx.closePath();
+      ctx.fill();
+
+      // Waving royal triangular pennant banner!
+      const wave = Math.sin(s.tick * 0.1 + tx) * 4;
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tx + tw / 2, FLOOR_Y - th - 14); ctx.lineTo(tx + tw / 2, FLOOR_Y - th - 42); ctx.stroke();
+      ctx.fillStyle = '#F43F5E';
+      ctx.beginPath();
+      ctx.moveTo(tx + tw / 2, FLOOR_Y - th - 42);
+      ctx.lineTo(tx + tw / 2 + 28, FLOOR_Y - th - 35 + wave);
+      ctx.lineTo(tx + tw / 2, FLOOR_Y - th - 28);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Royal Cobblestone Courtyard Floor
+    ctx.fillStyle = '#3B3759';
     ctx.fillRect(0, FLOOR_Y, LOGICAL_W, LOGICAL_H - FLOOR_Y);
-    ctx.strokeStyle = '#64748B';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, FLOOR_Y); ctx.lineTo(LOGICAL_W, FLOOR_Y); ctx.stroke();
+    ctx.fillStyle = '#6B658E';
+    ctx.fillRect(0, FLOOR_Y, LOGICAL_W, 8);
+    ctx.strokeStyle = '#1E1B4B';
+    ctx.lineWidth = 1.5;
+    for (let sx = 0; sx < LOGICAL_W; sx += 40) {
+      ctx.strokeRect(sx, FLOOR_Y + 8, 40, 22);
+    }
 
-    // Precision Platforms
+    // Carved Medieval Castle Stone Balconies with Brick Corbels & Royal Velvet Drape!
     for (const p of PLATFORMS) {
-      ctx.fillStyle = '#26354F';
-      ctx.strokeStyle = '#F59E0B';
-      ctx.lineWidth = 1.75;
-      ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.strokeRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = '#645E8A';
+      ctx.strokeStyle = '#1E1B4B';
+      ctx.lineWidth = 2;
+      ctx.fillRect(p.x, p.y, p.w, p.h + 4);
+      ctx.strokeRect(p.x, p.y, p.w, p.h + 4);
+      // Carved stone brick joints
+      ctx.strokeStyle = 'rgba(30, 27, 75, 0.45)';
+      ctx.lineWidth = 1.25;
+      for (let bx = p.x + 28; bx < p.x + p.w - 8; bx += 28) {
+        ctx.beginPath(); ctx.moveTo(bx, p.y + 4); ctx.lineTo(bx, p.y + p.h + 4); ctx.stroke();
+      }
+      // Plush crimson royal carpet runner with gold tassels on top!
+      ctx.fillStyle = '#E11D48';
+      ctx.fillRect(p.x + 6, p.y, p.w - 12, 4);
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(p.x + 6, p.y + 3, p.w - 12, 1.5);
     }
 
-    // Jump Pads
+    // Coiled Royal Spring Trampolines!
     for (const pad of JUMP_PADS) {
+      ctx.strokeStyle = '#FACC15';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pad.x + 8, FLOOR_Y); ctx.lineTo(pad.x + 18, pad.y + 4);
+      ctx.lineTo(pad.x + 28, FLOOR_Y); ctx.lineTo(pad.x + 38, pad.y + 4);
+      ctx.lineTo(pad.x + 46, FLOOR_Y);
+      ctx.stroke();
       ctx.fillStyle = '#00F5D4';
-      ctx.fillRect(pad.x, pad.y, pad.w, 8);
+      ctx.strokeStyle = '#1E1B4B';
+      ctx.fillRect(pad.x, pad.y, pad.w, 6);
+      ctx.strokeRect(pad.x, pad.y, pad.w, 6);
     }
 
-    // Bros with clear Sprint lean & Skid feedback!
+    // Cute Storybook Mini-Knight / Royal Hood Bros with Fluttering Capes & Brake Dust!
     for (let i = 0; i < 2; i++) {
       const b = s.bros[i];
-      const c = P_COLORS[i];
+      const tunic = i === 0 ? '#0284C7' : '#E11D48';
+      const cape = i === 0 ? '#38BDF8' : '#FB7185';
       const fast = Math.abs(b.vx) > WALK_SPD + 0.4;
 
       ctx.save();
       ctx.translate(b.x, b.y);
 
-      // Speed lines behind sprinter or skid sparks when braking!
+      // Comical Brake Skid Puffs when skidding out of Sprint!
       if (b.skidding) {
-        ctx.strokeStyle = '#FFD600';
-        ctx.lineWidth = 2;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
         ctx.beginPath();
-        ctx.moveTo(sign(b.vx) * 14, -4); ctx.lineTo(sign(b.vx) * 28, -10);
-        ctx.moveTo(sign(b.vx) * 12, -2); ctx.lineTo(sign(b.vx) * 24, -2);
-        ctx.stroke();
+        ctx.arc(sign(b.vx) * 16, -5, 6, 0, Math.PI * 2);
+        ctx.arc(sign(b.vx) * 24, -10, 4, 0, Math.PI * 2);
+        ctx.fill();
       } else if (fast) {
-        ctx.strokeStyle = `${c.main}88`;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+        ctx.lineWidth = 2;
         const back = -sign(b.vx);
         ctx.beginPath();
-        ctx.moveTo(back * 14, -34); ctx.lineTo(back * 32, -34);
-        ctx.moveTo(back * 14, -18); ctx.lineTo(back * 28, -18);
+        ctx.moveTo(back * 16, -32); ctx.lineTo(back * 36, -32);
+        ctx.moveTo(back * 16, -18); ctx.lineTo(back * 30, -18);
         ctx.stroke();
       }
 
-      const lean = b.skidding ? -sign(b.vx) * 0.22 : fast ? sign(b.vx) * 0.16 : 0;
+      const lean = b.skidding ? -sign(b.vx) * 0.24 : fast ? sign(b.vx) * 0.18 : 0;
       ctx.rotate(lean);
 
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = fast ? '#FFD600' : c.main;
-      ctx.lineWidth = 2;
-      ctx.fillRect(-12, -36, 24, 36);
-      ctx.strokeRect(-12, -36, 24, 36);
+      // Fluttering Royal Cape!
+      const flutter = Math.sin(s.tick * 0.35 + i) * 4;
+      ctx.fillStyle = cape;
+      ctx.strokeStyle = '#1E1B4B';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.moveTo(-b.facing * 4, -34);
+      ctx.lineTo(-b.facing * (fast ? 28 : 18), -10 + flutter);
+      ctx.lineTo(-b.facing * 6, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-      drawBroHead(ctx, 0, -46, 12, i, {
-        facing: b.facing,
-        expr: b.stunTimer > 0 ? 'hurt' : b.skidding ? 'angry' : 'hype'
-      });
+      // Little Boots & Tunic
+      ctx.fillStyle = tunic;
+      ctx.beginPath(); ctx.roundRect(-12, -34, 24, 28, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(-12, -16, 24, 4);
+
+      // Cute Expressive Knight-Hood Head!
+      ctx.fillStyle = '#FCD9B6';
+      ctx.beginPath(); ctx.arc(0, -46, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = tunic;
+      ctx.beginPath(); ctx.arc(-b.facing * 2, -48, 12, Math.PI * 0.85, Math.PI * 2.1); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1E1B4B';
+      ctx.fillRect(b.facing * 4, -48, 3, 4);
+
       ctx.restore();
     }
 
-    // Crisp Golden Crown
+    // Gleaming Jeweled Golden Crown with Floating Twinkles!
     const bob = s.crownHolder === -1 ? Math.sin(s.tick * 0.14) * 5 : 0;
     ctx.save();
     ctx.translate(s.crownX, s.crownY + bob);
-    ctx.fillStyle = '#FFD600';
-    ctx.strokeStyle = '#090B14';
-    ctx.lineWidth = 1.75;
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-14, 8); ctx.lineTo(-16, -8); ctx.lineTo(-6, 0); ctx.lineTo(0, -11); ctx.lineTo(6, 0); ctx.lineTo(16, -8); ctx.lineTo(14, 8);
+    ctx.moveTo(-15, 8); ctx.lineTo(-17, -9); ctx.lineTo(-6, -1); ctx.lineTo(0, -13); ctx.lineTo(6, -1); ctx.lineTo(17, -9); ctx.lineTo(15, 8);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    // Ruby & Emerald jewels!
+    ctx.fillStyle = '#EF4444';
+    ctx.beginPath(); ctx.arc(0, 2, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#10B981';
+    ctx.beginPath(); ctx.arc(-8, 3, 2, 0, Math.PI * 2); ctx.arc(8, 3, 2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
     const p0Pct = Math.min(100, Math.round((s.bros[0].charge / WIN_CHARGE) * 100));

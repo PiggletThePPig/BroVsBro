@@ -1038,7 +1038,7 @@ function handleNetMessage(msg) {
 function renderGameFrame(game, state) {
   ctx.save();
   juice.applyShake(ctx);
-  game.render(ctx, state, app.sessionMode === 'online' && !app.isHost ? 1 : 0, app.names);
+  game.render(ctx, state, app.sessionMode === 'online' && !app.isHost ? 1 : 0, app.names, app.sessionMode);
   juice.renderOverlay(ctx);
   ctx.restore();
 }

@@ -247,16 +247,32 @@ export const hexdrop = {
   },
 
   render(ctx, s, _localSlot, names) {
-    drawComicBg(ctx, '#0A0D18', 'rgba(255,255,255,0.025)', s.tick);
+    // === DREAMY FLOATING PASTEL CLOUD-SKY WAFFLE ISLAND ===
+    const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+    sky.addColorStop(0, '#7DD3FC');
+    sky.addColorStop(0.55, '#BAE6FD');
+    sky.addColorStop(1, '#FDE68A');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Subtle circular arena ring guide
-    ctx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
-    ctx.lineWidth = 1.5;
+    // Smooth Fluffy Flat-Bottom Cumulus Clouds far below the floating tiles (zero notch artifacts!)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.76)';
+    for (let cl = 0; cl < 7; cl++) {
+      const cx = ((cl * 175 + s.tick * (0.25 + (cl % 3) * 0.12)) % (LOGICAL_W + 200)) - 100;
+      const cy = 96 + (cl * 73) % 385;
+      ctx.beginPath(); ctx.roundRect(cx - 40, cy - 8, 80, 22, 11); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx - 16, cy - 6, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 8, cy - 12, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 26, cy - 4, 15, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Soft Floating Cloud-Shadow Rim underneath the circular board
+    ctx.fillStyle = 'rgba(14, 116, 144, 0.14)';
     ctx.beginPath();
-    ctx.arc(CX, CY, CIRCLE_R + 14, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(CX, CY + 12, CIRCLE_R + 10, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Draw Small Square Tiles in Circular Shape
+    // Small Pastel Ceramic/Waffle Square Tiles in Circular Layout!
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const val = s.tiles[r * COLS + c];
@@ -265,37 +281,78 @@ export const hexdrop = {
         const y = GRID_Y + r * TILE + 1.5;
         const sz = TILE - 3;
 
-        let fill = (r + c) % 2 === 0 ? '#272445' : '#312D56';
-        let stroke = '#58508D';
+        let fill = (r + c) % 2 === 0 ? '#FEFCE8' : '#E0F2FE';
+        let stroke = '#38BDF8';
+        let wobble = 0;
         if (val > 0) {
           const pct = val / TILE_DECAY;
-          fill = pct < 0.5 ? '#CA8A04' : '#DC2626';
-          stroke = pct < 0.5 ? '#FFD600' : '#FF3B5C';
+          fill = pct < 0.5 ? '#FDE047' : '#FB7185';
+          stroke = pct < 0.5 ? '#CA8A04' : '#BE123C';
+          if (pct > 0.55) wobble = Math.sin(s.tick * 1.9 + r + c) * 1.8;
         }
+
+        // Cute 3D tile thickness lip
+        ctx.fillStyle = val > 0 ? '#9F1239' : '#7DD3FC';
+        ctx.beginPath();
+        ctx.roundRect(x + wobble, y + 3, sz, sz, 4);
+        ctx.fill();
 
         ctx.fillStyle = fill;
         ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1.25;
-        ctx.fillRect(x, y, sz, sz);
-        ctx.strokeRect(x, y, sz, sz);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x + wobble, y, sz, sz, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Jagged crack lines when about to tumble away!
+        if (val > TILE_DECAY * 0.45) {
+          ctx.strokeStyle = '#7F1D1D';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x + wobble + 5, y + 5);
+          ctx.lineTo(x + wobble + sz * 0.5, y + sz * 0.55);
+          ctx.lineTo(x + wobble + sz - 5, y + sz - 6);
+          ctx.stroke();
+        }
       }
     }
 
-    // Small Precision Players (exact PLAYER_R circle!)
+    // Cute Tiny Marshmallow/Jellybean Runner Bros with Fluttering Mini-Capes!
     for (let i = 0; i < 2; i++) {
       const b = s.bros[i];
       if (b.fallScale <= 0.02) continue;
+      const col = i === 0 ? '#0284C7' : '#E11D48';
       ctx.save();
       ctx.translate(b.x, b.y);
-      ctx.scale(b.fallScale * (b.dashTimer > 0 ? 1.22 : 1), b.fallScale * (b.dashTimer > 0 ? 1.22 : 1));
+      ctx.scale(b.fallScale * (b.dashTimer > 0 ? 1.24 : 1), b.fallScale * (b.dashTimer > 0 ? 1.24 : 1));
+
       if (b.dashCd > 0) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.strokeStyle = '#1E293B';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(0, 0, PLAYER_R + 4, -Math.PI / 2, -Math.PI / 2 + (1 - b.dashCd / 68) * Math.PI * 2);
         ctx.stroke();
       }
-      drawBroHead(ctx, 0, 0, PLAYER_R, i, { facing: b.facing, expr: b.fallen ? 'hurt' : 'hype' });
+
+      // Mini fluttering cape!
+      ctx.fillStyle = '#FACC15';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-b.facing * 12, -5 + Math.sin(s.tick * 0.4) * 2);
+      ctx.lineTo(-b.facing * 12, 5 + Math.sin(s.tick * 0.4) * 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Exact PLAYER_R cute bean body + bright eyes!
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#18181B';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath(); ctx.arc(0, 0, PLAYER_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(b.facing * 3, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#18181B';
+      ctx.beginPath(); ctx.arc(b.facing * 3.8, -2, 1.3, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 

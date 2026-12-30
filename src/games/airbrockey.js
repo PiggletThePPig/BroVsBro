@@ -321,10 +321,40 @@ export const airbrockey = {
   },
 
   render(ctx, s, _localSlot, names) {
-    ctx.fillStyle = '#090D18';
+    // === 80s ROLLER-RINK / RETRO CHROME ARCADE AIR HOCKEY CABINET ===
+    // Funky retro bowling-alley / arcade carpet floor pattern around table!
+    ctx.fillStyle = '#18102B';
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.12)';
+    for (let cx = 20; cx < LOGICAL_W; cx += 64) {
+      for (let cy = 20; cy < LOGICAL_H; cy += 64) {
+        ctx.fillRect(cx, cy, 8, 3);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.12)';
+        ctx.fillRect(cx + 26, cy + 20, 6, 6);
+        ctx.fillStyle = 'rgba(236, 72, 153, 0.12)';
+      }
+    }
 
-    // Exact Octagonal Chamfered Rink Polygon (45° corners match physics 1:1!)
+    // Brushed Metallic Chrome Outer Frame
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(RINK_L + CHAMFER - 6, RINK_T - 12);
+    ctx.lineTo(RINK_R - CHAMFER + 6, RINK_T - 12);
+    ctx.lineTo(RINK_R + 12, RINK_T + CHAMFER - 6);
+    ctx.lineTo(RINK_R + 12, RINK_B - CHAMFER + 6);
+    ctx.lineTo(RINK_R - CHAMFER + 6, RINK_B + 12);
+    ctx.lineTo(RINK_L + CHAMFER - 6, RINK_B + 12);
+    ctx.lineTo(RINK_L - 12, RINK_B - CHAMFER + 6);
+    ctx.lineTo(RINK_L - 12, RINK_T + CHAMFER - 6);
+    ctx.closePath();
+    ctx.fillStyle = '#334155';
+    ctx.fill();
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Glossy Ice-White Acrylic Octagonal Playing Surface (EXACT 45° corners!)
     ctx.beginPath();
     ctx.moveTo(RINK_L + CHAMFER, RINK_T);
     ctx.lineTo(RINK_R - CHAMFER, RINK_T);
@@ -335,92 +365,104 @@ export const airbrockey = {
     ctx.lineTo(RINK_L, RINK_B - CHAMFER);
     ctx.lineTo(RINK_L, RINK_T + CHAMFER);
     ctx.closePath();
-
-    ctx.fillStyle = '#101829';
+    const iceGrad = ctx.createLinearGradient(0, RINK_T, 0, RINK_B);
+    iceGrad.addColorStop(0, '#F0F9FF');
+    iceGrad.addColorStop(1, '#E0F2FE');
+    ctx.fillStyle = iceGrad;
     ctx.fill();
-    ctx.strokeStyle = '#64748B';
-    ctx.lineWidth = 2.5;
+
+    // Subtle micro air-vent perforation dots across table surface!
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(14, 116, 144, 0.11)';
+    for (let x = RINK_L + 24; x < RINK_R; x += 28) {
+      for (let y = RINK_T + 20; y < RINK_B; y += 28) {
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+    // Retro Arcade Stripe Markings
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.16)';
+    ctx.fillRect(MID_X - 3, RINK_T, 6, RINK_B - RINK_T);
+    ctx.strokeStyle = 'rgba(2, 132, 199, 0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(MID_X, MID_Y, 64, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.12)';
+    ctx.beginPath(); ctx.arc(MID_X, MID_Y, 16, 0, Math.PI * 2); ctx.fill();
+
+    // Goal Creases
+    ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(RINK_L, MID_Y, GOAL_HALF + 14, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
+    ctx.beginPath(); ctx.arc(RINK_R, MID_Y, GOAL_HALF + 14, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+    ctx.restore();
+
+    // Crisp Table Rim & Vibrant Neon 45° Arcade Bank Bumpers!
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Highlight the 45° angled bank corners cleanly
-    ctx.strokeStyle = '#FFD600';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#F43F5E';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(RINK_L, RINK_T + CHAMFER); ctx.lineTo(RINK_L + CHAMFER, RINK_T);
-    ctx.moveTo(RINK_R - CHAMFER, RINK_T); ctx.lineTo(RINK_R, RINK_T + CHAMFER);
-    ctx.moveTo(RINK_R, RINK_B - CHAMFER); ctx.lineTo(RINK_R - CHAMFER, RINK_B);
-    ctx.moveTo(RINK_L + CHAMFER, RINK_B); ctx.lineTo(RINK_L, RINK_B - CHAMFER);
+    ctx.moveTo(RINK_L + 3, RINK_T + CHAMFER - 3); ctx.lineTo(RINK_L + CHAMFER - 3, RINK_T + 3);
+    ctx.moveTo(RINK_R - CHAMFER + 3, RINK_T + 3); ctx.lineTo(RINK_R - 3, RINK_T + CHAMFER - 3);
+    ctx.moveTo(RINK_R - 3, RINK_B - CHAMFER + 3); ctx.lineTo(RINK_R - CHAMFER + 3, RINK_B - 3);
+    ctx.moveTo(RINK_L + CHAMFER - 3, RINK_B - 3); ctx.lineTo(RINK_L + 3, RINK_B - CHAMFER + 3);
     ctx.stroke();
 
-    // Crisp Rink Lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(MID_X, RINK_T + 2);
-    ctx.lineTo(MID_X, RINK_B - 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(MID_X, MID_Y, 64, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Goal Creases & Exact Goal Mouths
-    ctx.strokeStyle = P_COLORS[0].main;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(RINK_L, MID_Y, GOAL_HALF + 14, -Math.PI / 2, Math.PI / 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = P_COLORS[1].main;
-    ctx.beginPath();
-    ctx.arc(RINK_R, MID_Y, GOAL_HALF + 14, Math.PI / 2, Math.PI * 1.5);
-    ctx.stroke();
-
-    ctx.fillStyle = '#050811';
+    // Recessed Dark Goal Pockets
+    ctx.fillStyle = '#0F172A';
     ctx.fillRect(RINK_L - 16, GOAL_T, 18, GOAL_B - GOAL_T);
     ctx.fillRect(RINK_R - 2, GOAL_T, 18, GOAL_B - GOAL_T);
-
-    ctx.strokeStyle = P_COLORS[0].main;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#0284C7';
+    ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(RINK_L, GOAL_T); ctx.lineTo(RINK_L, GOAL_B); ctx.stroke();
-
-    ctx.strokeStyle = P_COLORS[1].main;
+    ctx.strokeStyle = '#E11D48';
     ctx.beginPath(); ctx.moveTo(RINK_R, GOAL_T); ctx.lineTo(RINK_R, GOAL_B); ctx.stroke();
 
-    // Clean Puck Trail
+    // Puck Speed Trail
     for (let i = 0; i < s.trail.length; i++) {
       const [tx, ty] = s.trail[i];
-      ctx.fillStyle = `rgba(255, 214, 0, ${((i + 1) / s.trail.length) * 0.25})`;
+      ctx.fillStyle = `rgba(245, 158, 11, ${((i + 1) / s.trail.length) * 0.28})`;
       ctx.beginPath();
       ctx.arc(tx, ty, PUCK_R * (0.45 + 0.55 * ((i + 1) / s.trail.length)), 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Exact Puck
+    // Weighted Arcade Puck with 3D drop shadow!
     const p = s.puck;
-    ctx.fillStyle = '#FFD600';
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 1.75;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, PUCK_R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath(); ctx.arc(p.x + 2, p.y + 3, PUCK_R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#F59E0B';
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, PUCK_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath(); ctx.arc(p.x - 2, p.y - 2, PUCK_R * 0.55, 0, Math.PI * 2); ctx.fill();
 
-    // Exact Mallets
+    // Tactile 3D Molded Arcade Pushers / Mallets!
     for (let i = 0; i < 2; i++) {
       const m = s.mallets[i];
-      const c = P_COLORS[i];
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, MALLET_R, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = c.main;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, MALLET_R * 0.44, 0, Math.PI * 2);
-      ctx.fill();
+      const base = i === 0 ? '#0284C7' : '#E11D48';
+      const rim = i === 0 ? '#38BDF8' : '#FB7185';
+      // Drop shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.beginPath(); ctx.arc(m.x + 3, m.y + 4, MALLET_R, 0, Math.PI * 2); ctx.fill();
+      // Base skirt
+      ctx.fillStyle = base;
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(m.x, m.y, MALLET_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Inner recessed dish
+      ctx.fillStyle = rim;
+      ctx.beginPath(); ctx.arc(m.x, m.y, MALLET_R * 0.72, 0, Math.PI * 2); ctx.fill();
+      // Raised center grip knob
+      ctx.fillStyle = base;
+      ctx.beginPath(); ctx.arc(m.x, m.y, MALLET_R * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath(); ctx.arc(m.x - 4, m.y - 4, 4, 0, Math.PI * 2); ctx.fill();
     }
 
     drawScoreHeader(ctx, s.scores[0], s.scores[1], `FIRST TO ${GOALS_TO_WIN}`, names);

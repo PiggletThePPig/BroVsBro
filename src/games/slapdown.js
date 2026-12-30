@@ -249,110 +249,261 @@ export const slapdown = {
   },
 
   render(ctx, s, _localSlot, names) {
-    drawComicBg(ctx, '#120F24', 'rgba(255,255,255,0.035)', s.tick);
+    // === 90s JAPANESE VARIETY GAME SHOW TV STUDIO STYLE ===
+    // Striped crimson & velvet-plum studio curtains
+    for (let x = 0; x < LOGICAL_W; x += 64) {
+      ctx.fillStyle = (x / 64) % 2 === 0 ? '#7A1C3A' : '#5E132B';
+      ctx.fillRect(x, 0, 64, STAGE_Y);
+    }
 
-    // Stage floor
-    ctx.fillStyle = '#1E243D';
-    ctx.fillRect(100, STAGE_Y, LOGICAL_W - 200, LOGICAL_H - STAGE_Y);
-    ctx.strokeStyle = '#64748B';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(100, STAGE_Y, LOGICAL_W - 200, LOGICAL_H - STAGE_Y);
-
-    // EXACT HORIZONTAL SLAP LINE (crystal clear visual plane: duck below it to dodge!)
+    // Soft overhead studio spotlight beams!
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 214, 0, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([8, 6]);
-    ctx.beginPath();
-    ctx.moveTo(150, SLAP_LINE_Y);
-    ctx.lineTo(LOGICAL_W - 150, SLAP_LINE_Y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255, 214, 0, 0.65)';
-    ctx.font = '700 11px "Chakra Petch", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('--- SLAP LINE (DUCK BELOW TO DODGE!) ---', LOGICAL_W / 2, SLAP_LINE_Y - 10);
+    for (const sx of [330, 630]) {
+      const grad = ctx.createRadialGradient(sx, 260, 15, sx, 260, 230);
+      grad.addColorStop(0, 'rgba(255, 244, 195, 0.34)');
+      grad.addColorStop(1, 'rgba(255, 244, 195, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, LOGICAL_W, STAGE_Y);
+    }
     ctx.restore();
 
-    // Draw slappers (slapping player on top!)
+    // Glowing Theater Marquee Bulbs along the top arch!
+    ctx.fillStyle = '#2B0D18';
+    ctx.fillRect(0, 54, LOGICAL_W, 18);
+    for (let bx = 24; bx < LOGICAL_W; bx += 36) {
+      const lit = (Math.floor(s.tick / 12) + Math.floor(bx / 36)) % 2 === 0;
+      ctx.fillStyle = lit ? '#FFE66D' : '#8A6B29';
+      ctx.beginPath();
+      ctx.arc(bx, 63, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Live Illuminated Glowing "ON AIR" TV Tally Sign + Overhead Studio Boom Mics!
+    const blink = Math.floor(s.tick / 18) % 2 === 0;
+    ctx.save();
+    ctx.fillStyle = blink ? '#DC2626' : '#991B1B';
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(22, 82, 92, 26, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(36, 95, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '900 13px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ON AIR', 47, 96);
+    ctx.restore();
+
+    // Overhead Studio Boom Mic silhouettes
+    ctx.strokeStyle = '#18181B';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(260, 72); ctx.lineTo(315, 118);
+    ctx.moveTo(700, 72); ctx.lineTo(645, 118);
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.ellipse(320, 122, 12, 6, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(640, 122, 12, 6, -0.5, 0, Math.PI * 2); ctx.fill();
+
+    // Polished Game-Show Desk & Stage Floor
+    ctx.fillStyle = '#D97706';
+    ctx.strokeStyle = '#1C1917';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(120, STAGE_Y, LOGICAL_W - 240, 140, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(130, STAGE_Y + 4, LOGICAL_W - 260, 14);
+
+    // Exact Chrome Studio Posts holding the Horizontal SLAP LINE!
+    for (const px of [155, LOGICAL_W - 155]) {
+      ctx.fillStyle = '#94A3B8';
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 1.75;
+      ctx.fillRect(px - 4, SLAP_LINE_Y - 10, 8, STAGE_Y - SLAP_LINE_Y + 10);
+      ctx.strokeRect(px - 4, SLAP_LINE_Y - 10, 8, STAGE_Y - SLAP_LINE_Y + 10);
+      ctx.fillStyle = '#FFE66D';
+      ctx.beginPath(); ctx.arc(px, SLAP_LINE_Y - 10, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 230, 109, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(155, SLAP_LINE_Y);
+    ctx.lineTo(LOGICAL_W - 155, SLAP_LINE_Y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#FFE66D';
+    ctx.font = '700 11px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SLAP LINE · DUCK BELOW TO DODGE', LOGICAL_W / 2, SLAP_LINE_Y - 11);
+    ctx.restore();
+
+    // Draw Quirky TV-Show Contestants (slapping player on top!)
     const order = s.bros[0].phase === 'slap' ? [1, 0] : [0, 1];
     for (const i of order) {
       this._drawSlapper(ctx, s.bros[i], s.tick);
     }
 
-    drawScoreHeader(ctx, s.bros[0].hp, s.bros[1].hp, 'HP', names);
+    // Bobbing Studio Audience Silhouettes along very bottom edge!
+    ctx.fillStyle = '#1D0912';
+    for (let ax = 30; ax < LOGICAL_W; ax += 54) {
+      const bob = Math.abs(Math.sin(s.tick * 0.08 + ax)) * 5;
+      ctx.beginPath();
+      ctx.arc(ax, LOGICAL_H - 12 - bob, 14, 0, Math.PI * 2);
+      ctx.arc(ax, LOGICAL_H + 10 - bob, 22, Math.PI, 0);
+      ctx.fill();
+    }
 
-    // Clean HP Pips
+    drawScoreHeader(ctx, s.bros[0].hp, s.bros[1].hp, 'HEARTS', names);
+
+    // Cute Heart Life Icons
     for (let i = 0; i < 2; i++) {
       const hp = s.bros[i].hp;
       for (let h = 0; h < MAX_HP; h++) {
-        const hx = i === 0 ? 130 + h * 30 : LOGICAL_W - 130 - h * 30;
-        ctx.fillStyle = h < hp ? P_COLORS[i].main : '#1E243D';
-        ctx.strokeStyle = h < hp ? '#FFFFFF' : '#475569';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(hx - 10, 68, 20, 10);
-        ctx.strokeRect(hx - 10, 68, 20, 10);
+        const hx = i === 0 ? 132 + h * 28 : LOGICAL_W - 132 - h * 28;
+        ctx.fillStyle = h < hp ? (i === 0 ? '#00D4FF' : '#FF3B5C') : '#381322';
+        ctx.strokeStyle = '#18181B';
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.arc(hx, 88, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
     }
   },
 
   _drawSlapper(ctx, b, tick) {
-    const c = P_COLORS[b.slot];
     const dir = b.slot === 0 ? 1 : -1;
     const baseX = b.slot === 0 ? 355 : 605;
+    const suit = b.slot === 0 ? '#0284C7' : '#E11D48';
+    const bowtie = '#FFD600';
+    const skin = '#FDE0C2';
 
-    // Head height cleanly drops BELOW SLAP_LINE_Y when ducking!
     let headY = SLAP_LINE_Y;
     let bodyTopY = SLAP_LINE_Y + 34;
     let xOff = 0;
-    let expr = 'hype';
 
     if (b.phase === 'duck') {
-      headY = SLAP_LINE_Y + 86; // Unmistakably way below the slap line!
-      bodyTopY = headY + 30;
-      expr = 'smug';
+      headY = SLAP_LINE_Y + 86;
+      bodyTopY = headY + 28;
     } else if (b.phase === 'duckRecover') {
       headY = SLAP_LINE_Y + 26;
       bodyTopY = headY + 32;
     } else if (b.phase === 'windup') {
-      xOff = -dir * 18;
-      expr = 'angry';
+      xOff = -dir * 20;
     } else if (b.phase === 'slap') {
       xOff = dir * 32;
-      expr = 'angry';
     } else if (b.phase === 'whiff') {
-      xOff = dir * 28;
-      headY = SLAP_LINE_Y + 12;
-      expr = 'dizzy';
+      xOff = dir * 30;
+      headY = SLAP_LINE_Y + 14;
     } else if (b.phase === 'hurt') {
-      xOff = -dir * 32 + Math.sin(tick * 2.1) * 6;
-      expr = 'hurt';
+      xOff = -dir * 34 + Math.sin(tick * 2.1) * 7;
     }
 
     const cx = baseX + xOff;
-
     ctx.save();
-    // Sleek precision torso
-    ctx.fillStyle = c.dark;
-    ctx.strokeStyle = c.main;
+
+    // Snappy Game-Show Tuxedo Blazer + White Shirt V + Bowtie!
+    ctx.fillStyle = suit;
+    ctx.strokeStyle = '#1C1917';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(cx - 32, bodyTopY, 64, STAGE_Y - bodyTopY, 6);
+    ctx.roundRect(cx - 34, bodyTopY, 68, STAGE_Y - bodyTopY, 10);
     ctx.fill();
     ctx.stroke();
 
-    // Head centered right on SLAP_LINE_Y when standing, way below when ducking!
-    drawBroHead(ctx, cx, headY, 32, b.slot, { facing: dir, expr });
+    // White shirt collar & quirky bowtie
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, bodyTopY); ctx.lineTo(cx + 12, bodyTopY); ctx.lineTo(cx, bodyTopY + 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = bowtie;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, bodyTopY + 2); ctx.lineTo(cx, bodyTopY + 8); ctx.lineTo(cx - 10, bodyTopY + 14);
+    ctx.moveTo(cx + 10, bodyTopY + 2); ctx.lineTo(cx, bodyTopY + 8); ctx.lineTo(cx + 10, bodyTopY + 14);
+    ctx.fill();
 
-    // Impact cheek flash
-    if (b.cheekFlash > 0) {
-      ctx.fillStyle = `rgba(255, 40, 75, ${b.cheekFlash / 60})`;
-      ctx.fillRect(cx + dir * 4, headY - 12, dir * 18, 24);
+    // Expressive Contestant Head right on SLAP_LINE_Y (or cleanly under when ducking!)
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#1C1917';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, headY, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Quirky Hair: P1 gets a bouncy retro pompadour, P2 gets cool anime spikes!
+    ctx.fillStyle = b.slot === 0 ? '#1E293B' : '#451A03';
+    if (b.slot === 0) {
+      ctx.beginPath();
+      ctx.ellipse(cx + dir * 4, headY - 28, 30, 14, dir * -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, headY - 14);
+      ctx.lineTo(cx - 20, headY - 40); ctx.lineTo(cx - 6, headY - 26);
+      ctx.lineTo(cx + 4, headY - 44); ctx.lineTo(cx + 14, headY - 24);
+      ctx.lineTo(cx + 28, headY - 34); ctx.lineTo(cx + 28, headY - 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
 
-    // Arm & Slap Hand
+    // Glowing red slap mark on cheek when hit!
+    if (b.cheekFlash > 0) {
+      ctx.fillStyle = `rgba(239, 68, 68, ${Math.min(0.8, b.cheekFlash / 35)})`;
+      ctx.beginPath();
+      ctx.ellipse(cx + dir * 10, headY + 10, 13, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Funny Expressive Eyes & Mouth
+    const ex = cx + dir * 11;
+    if (b.phase === 'hurt' || b.phase === 'whiff') {
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ex - 6, headY - 8); ctx.lineTo(ex + 6, headY + 4);
+      ctx.moveTo(ex + 6, headY - 8); ctx.lineTo(ex - 6, headY + 4);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex, headY + 14, 6, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(ex, headY - 4, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1C1917';
+      ctx.beginPath(); ctx.arc(ex + dir * 2.5, headY - 4, 4, 0, Math.PI * 2); ctx.fill();
+      // Determined eyebrow when winding up, smug smile when ducking!
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (b.phase === 'duck') {
+        ctx.arc(ex - dir * 2, headY + 11, 7, 0.2, Math.PI - 0.2);
+      } else {
+        ctx.moveTo(ex - 6, headY + 13); ctx.lineTo(ex + 6, headY + 13);
+      }
+      ctx.stroke();
+    }
+
+    // Spinning dizzy stars on whiff!
+    if (b.phase === 'whiff') {
+      for (let k = 0; k < 3; k++) {
+        const a = tick * 0.16 + k * 2.09;
+        ctx.fillStyle = '#FFE66D';
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * 32, headY - 42 + Math.sin(a) * 8, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Arm & Crisp White Game-Show Slap Glove
     let handX = cx + dir * 40;
-    let handY = bodyTopY + 32;
+    let handY = bodyTopY + 34;
     let handR = 16;
 
     if (b.phase === 'windup') {
@@ -362,78 +513,61 @@ export const slapdown = {
       handY = SLAP_LINE_Y;
       handR = 22;
 
-      // Giant unmistakable Mario Party telegraph ring & ! alert!
-      ctx.strokeStyle = readyToRelease ? '#FF3B5C' : '#FFD600';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = readyToRelease ? '#FF3B5C' : '#FFE66D';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(handX, handY, 32, -Math.PI / 2, -Math.PI / 2 + chargePct * Math.PI * 2);
+      ctx.arc(handX, handY, 31, -Math.PI / 2, -Math.PI / 2 + chargePct * Math.PI * 2);
       ctx.stroke();
 
-      // Pulsing "!" right above hand so rival clearly sees incoming slap!
-      ctx.fillStyle = readyToRelease ? '#FF3B5C' : '#FFD600';
+      ctx.fillStyle = readyToRelease ? '#FF3B5C' : '#FFE66D';
       ctx.font = '900 32px "Chakra Petch", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(readyToRelease ? '!' : '...', handX, handY - 40);
+      ctx.fillText(readyToRelease ? '!' : '...', handX, handY - 38);
     } else if (b.phase === 'slap') {
       handX = cx + dir * 195;
       handY = SLAP_LINE_Y;
       handR = 24;
-      // Exact horizontal slap slash beam right along SLAP_LINE_Y!
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
       ctx.fillRect(Math.min(cx, handX), SLAP_LINE_Y - 14, Math.abs(handX - cx), 28);
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, SLAP_LINE_Y);
-      ctx.lineTo(handX, SLAP_LINE_Y);
-      ctx.stroke();
     } else if (b.phase === 'whiff') {
       handX = cx + dir * 82;
       handY = SLAP_LINE_Y + 42;
     }
 
-    // Crisp articulated arm
-    ctx.strokeStyle = c.main;
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#1C1917';
+    ctx.lineWidth = 10;
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx, bodyTopY + 18);
-    ctx.lineTo(handX, handY);
+    ctx.beginPath(); ctx.moveTo(cx, bodyTopY + 18); ctx.lineTo(handX, handY); ctx.stroke();
+    ctx.strokeStyle = suit;
+    ctx.lineWidth = 6;
     ctx.stroke();
 
-    // Clean precision glove
-    ctx.fillStyle = b.phase === 'windup' ? '#FFD600' : '#FFFFFF';
-    ctx.strokeStyle = '#090B14';
+    ctx.fillStyle = b.phase === 'windup' ? '#FFE66D' : '#FFFFFF';
+    ctx.strokeStyle = '#1C1917';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(handX, handY, handR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(handX, handY, handR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    // Clear State Bar above head (ZERO ambiguity!)
+    // Unmistakable State Bar
     if (b.phase === 'whiff') {
       const pct = b.timer / WHIFF_STUN;
-      ctx.fillStyle = '#090B14';
+      ctx.fillStyle = '#1C1917';
       ctx.fillRect(cx - 44, 154, 88, 10);
-      ctx.fillStyle = '#FFD600';
+      ctx.fillStyle = '#FFE66D';
       ctx.fillRect(cx - 44, 154, 88 * pct, 10);
-      ctx.strokeStyle = '#FFD600';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(cx - 44, 154, 88, 10);
-      ctx.fillStyle = '#FFD600';
-      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.fillStyle = '#FFE66D';
+      ctx.font = '900 13px "Chakra Petch", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('STUNNED — HIT NOW!', cx, 146);
+      ctx.fillText('STUNNED! SLAP EM!', cx, 146);
     } else if (b.phase === 'windup') {
-      ctx.fillStyle = b.holdTicks >= MIN_WINDUP ? '#FF3B5C' : '#FFD600';
-      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.fillStyle = b.holdTicks >= MIN_WINDUP ? '#FFE66D' : '#FFFFFF';
+      ctx.font = '900 13px "Chakra Petch", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(b.holdTicks >= MIN_WINDUP ? 'READY TO SLAP! (OPEN)' : 'WINDING UP...', cx, 146);
+      ctx.fillText(b.holdTicks >= MIN_WINDUP ? 'INCOMING! (OPEN!)' : 'WINDING UP...', cx, 146);
     } else if (b.phase === 'duck') {
       ctx.fillStyle = '#00F5A0';
-      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.font = '900 13px "Chakra Petch", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('DUCKING (SAFE)', cx, SLAP_LINE_Y + 46);
+      ctx.fillText('DUCKING!', cx, SLAP_LINE_Y + 46);
     }
 
     ctx.restore();

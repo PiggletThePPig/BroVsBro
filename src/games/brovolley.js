@@ -327,121 +327,170 @@ export const brovolley = {
   },
 
   render(ctx, s, _localSlot, names) {
-    drawComicBg(ctx, '#0C1628', 'rgba(255,255,255,0.03)', s.tick);
+    // === RETRO 70s CALIFORNIA SURF POSTCARD BEACH ===
+    const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+    sky.addColorStop(0, '#0EA5E9');
+    sky.addColorStop(0.58, '#7DD3FC');
+    sky.addColorStop(1, '#FEF08A');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, LOGICAL_W, FLOOR_Y);
 
-    // Court floor
-    ctx.fillStyle = '#182438';
+    // Vintage 70s Striped Postcard Sun + Soft Stylized Clouds!
+    ctx.save();
+    ctx.beginPath(); ctx.arc(165, 148, 52, 0, Math.PI * 2); ctx.clip();
+    const sunStripes = ['#FDE047', '#FACC15', '#FB923C', '#F43F5E'];
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = sunStripes[i];
+      ctx.fillRect(110, 96 + i * 26, 115, 26);
+    }
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    for (const [cx, cy] of [[680, 128], [810, 174], [340, 112]]) {
+      ctx.beginPath(); ctx.roundRect(cx - 34, cy, 68, 16, 8); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx - 8, cy, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 12, cy - 3, 16, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Sparkling Ocean Horizon Band
+    ctx.fillStyle = '#0284C7';
+    ctx.fillRect(0, 412, LOGICAL_W, 64);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let wx = 20; wx < LOGICAL_W; wx += 90) {
+      const off = Math.sin(s.tick * 0.05 + wx) * 10;
+      ctx.fillRect(wx + off, 426, 36, 3);
+      ctx.fillRect(wx - off + 24, 444, 24, 2);
+    }
+
+    // Swaying Retro Palm Trees framing left & right edges!
+    for (const [px, lean] of [[56, 18], [LOGICAL_W - 56, -18]]) {
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(px, FLOOR_Y); ctx.quadraticCurveTo(px + lean * 0.5, 310, px + lean, 210); ctx.stroke();
+      ctx.fillStyle = '#15803D';
+      for (const ang of [-2.4, -1.7, -0.8, -0.2, 0.4]) {
+        ctx.beginPath();
+        ctx.ellipse(px + lean + Math.cos(ang) * 28, 210 + Math.sin(ang) * 18, 28, 8, ang, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Warm Golden Sand Beach Court
+    ctx.fillStyle = '#FDE68A';
     ctx.fillRect(0, FLOOR_Y, LOGICAL_W, LOGICAL_H - FLOOR_Y);
-    ctx.strokeStyle = '#64748B';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, FLOOR_Y); ctx.lineTo(LOGICAL_W, FLOOR_Y); ctx.stroke();
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(0, FLOOR_Y, LOGICAL_W, 5);
 
-    // Crisp Volleyball Net
-    ctx.fillStyle = '#E2E8F0';
+    // Bamboo Post & Woven Rope Volleyball Net!
+    ctx.fillStyle = '#92400E';
     ctx.fillRect(NET_X - NET_W / 2, NET_TOP, NET_W, FLOOR_Y - NET_TOP);
-    ctx.strokeStyle = '#090B14';
+    ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(NET_X - NET_W / 2, NET_TOP, NET_W, FLOOR_Y - NET_TOP);
-    ctx.fillStyle = '#FFD600';
-    ctx.fillRect(NET_X - NET_W / 2 - 2, NET_TOP - 3, NET_W + 4, 6);
+    for (let ny = NET_TOP + 12; ny < FLOOR_Y; ny += 14) {
+      ctx.beginPath(); ctx.moveTo(NET_X - NET_W / 2, ny); ctx.lineTo(NET_X + NET_W / 2, ny); ctx.stroke();
+    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#1C1917';
+    ctx.lineWidth = 1.75;
+    ctx.fillRect(NET_X - NET_W / 2 - 2, NET_TOP - 4, NET_W + 4, 8);
+    ctx.strokeRect(NET_X - NET_W / 2 - 2, NET_TOP - 4, NET_W + 4, 8);
 
-    // Sleek Players WITH Articulated Palm-Up / Swiping Hand!
+    // Sun-Kissed Beach Bros WITH Articulated Palm-Up / Swiping Hand!
     for (let i = 0; i < 2; i++) {
       const p = s.players[i];
-      const c = P_COLORS[i];
       const dir = i === 0 ? 1 : -1;
       const hg = getHandGeom(p);
+      const shorts = i === 0 ? '#0284C7' : '#E11D48';
+      const skin = '#F6C296';
 
       ctx.save();
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(p.x, FLOOR_Y + 2, 20, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Sand shadow
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.24)';
+      ctx.beginPath(); ctx.ellipse(p.x, FLOOR_Y + 3, 20, 4.5, 0, 0, Math.PI * 2); ctx.fill();
 
       // Legs
       const stride = Math.abs(p.vx) > 0.5 && p.grounded ? Math.sin(s.tick * 0.4) * 8 : 5;
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 5.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p.x - 5, p.y - 24); ctx.lineTo(p.x - 6 - stride, p.y - 2);
       ctx.moveTo(p.x + 5, p.y - 24); ctx.lineTo(p.x + 6 + stride, p.y - 2);
       ctx.stroke();
 
-      // Athletic Torso
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 2;
-      ctx.fillRect(p.x - 12, p.y - 54, 24, 30);
-      ctx.strokeRect(p.x - 12, p.y - 54, 24, 30);
+      // Retro Beach Tank & Boardshorts
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 1.75;
+      ctx.fillRect(p.x - 11, p.y - 54, 22, 18);
+      ctx.strokeRect(p.x - 11, p.y - 54, 22, 18);
+      ctx.fillStyle = shorts;
+      ctx.fillRect(p.x - 12, p.y - 36, 24, 14);
+      ctx.strokeRect(p.x - 12, p.y - 36, 24, 14);
 
-      // Head
-      drawBroHead(ctx, p.x, p.y - 66, 12, i, { facing: dir });
+      // Cool Sun-Shades Beach Head!
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 66, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = i === 0 ? '#FACC15' : '#451A03';
+      ctx.beginPath(); ctx.arc(p.x, p.y - 70, 12, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#18181B';
+      ctx.fillRect(p.x + (dir === 1 ? 1 : -11), p.y - 69, 10, 5);
 
-      // Swipe motion arc trail (matches exact spike path!)
+      // Golden Sunburst Swipe Arc when Spiking!
       if (hg.isSwipe) {
-        ctx.strokeStyle = '#FFD600';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(hg.shoulderX, hg.shoulderY, 42, dir === 1 ? -1.6 : Math.PI - 0.5, dir === 1 ? 0.5 : Math.PI + 1.6);
         ctx.stroke();
       }
 
-      // Articulated Arm to Exact Hand!
-      ctx.strokeStyle = c.light;
+      // Articulated Arm
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(hg.shoulderX, hg.shoulderY); ctx.lineTo(hg.hx, hg.hy); ctx.stroke();
+      ctx.strokeStyle = skin;
       ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(hg.shoulderX, hg.shoulderY);
-      ctx.lineTo(hg.hx, hg.hy);
       ctx.stroke();
 
-      // PALM-UP BUMP HAND vs SWIPING SPIKE HAND (crisp flat paddle palm + fingers!)
+      // Clear Palm-Up Hand vs Forward-Swipe Spike Hand!
       ctx.save();
       ctx.translate(hg.hx, hg.hy);
       if (hg.isSwipe) {
         ctx.rotate(hg.palmAng + (dir === 1 ? Math.PI / 2 : -Math.PI / 2));
-        ctx.fillStyle = '#FFD600';
-        ctx.strokeStyle = '#090B14';
-        ctx.lineWidth = 1.75;
-        ctx.fillRect(-16, -5, 32, 10);
-        ctx.strokeRect(-16, -5, 32, 10);
-      } else {
-        // Unmistakably PALM-UP flat bump surface!
-        ctx.rotate(dir * -0.14);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = c.main;
+        ctx.fillStyle = '#FDE047';
+        ctx.strokeStyle = '#1C1917';
         ctx.lineWidth = 2;
-        ctx.fillRect(-17, -4, 34, 8);
-        ctx.strokeRect(-17, -4, 34, 8);
-        // Subtle upward bump indicator tick on palm
-        ctx.fillStyle = c.main;
-        ctx.fillRect(-11, -7, 22, 2.5);
+        ctx.beginPath(); ctx.roundRect(-16, -5, 32, 10, 4); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.rotate(dir * -0.14);
+        ctx.fillStyle = skin;
+        ctx.strokeStyle = '#1C1917';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-17, -4, 34, 8, 4); ctx.fill(); ctx.stroke();
+        // Little thumb & crisp wrist band showing palm faces UP!
+        ctx.fillStyle = shorts;
+        ctx.fillRect(dir === 1 ? -17 : 10, -4, 7, 8);
       }
       ctx.restore();
 
       ctx.restore();
     }
 
-    // Volleyball
+    // Classic Colorful Panelled Beach Volleyball!
     const b = s.ball;
     ctx.save();
     ctx.translate(b.x, b.y);
-    ctx.rotate(b.x * 0.03);
-    ctx.fillStyle = b.spiked ? '#FFD600' : '#FFFFFF';
-    ctx.strokeStyle = b.spiked ? '#FF3B5C' : '#090B14';
+    ctx.rotate(b.x * 0.035);
+    ctx.fillStyle = b.spiked ? '#FDE047' : '#FFFFFF';
+    ctx.strokeStyle = '#1C1917';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.4)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-BALL_R + 2, 0); ctx.lineTo(BALL_R - 2, 0);
-    ctx.moveTo(0, -BALL_R + 2); ctx.lineTo(0, BALL_R - 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#E11D48';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, BALL_R - 3, -0.7, 0.7); ctx.stroke();
+    ctx.strokeStyle = '#0284C7';
+    ctx.beginPath(); ctx.arc(0, 0, BALL_R - 3, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke();
     ctx.restore();
 
     drawScoreHeader(ctx, s.scores[0], s.scores[1], `FIRST TO ${WINS_NEEDED}`, names);
