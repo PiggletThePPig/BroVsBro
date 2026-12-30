@@ -85,12 +85,19 @@ const inputMgr = new InputManager();
 inputMgr.attachCanvas(ui.canvas);
 const juice = new JuiceEngine();
 
+function safeGetStorage(key, fallback) {
+  try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; }
+}
+function safeSetStorage(key, val) {
+  try { localStorage.setItem(key, val); } catch (_) {}
+}
+
 // Application State
 const app = {
   screen: 'home', // home | lobby | game
   sessionMode: 'online', // online | bot | local
   isHost: true,
-  myName: (localStorage.getItem('bvb_name') || 'BRO').toUpperCase().slice(0, 12),
+  myName: safeGetStorage('bvb_name', 'BRO').toUpperCase().slice(0, 12),
   names: ['BRO 1', 'WAITING...'],
   ready: [true, false],
   seriesScores: [0, 0],
@@ -230,7 +237,7 @@ function bindEvents() {
   const saveName = () => {
     const clean = (ui.inputName.value || 'BRO').toUpperCase().replace(/[^A-Z0-9 _-]/g, '').trim().slice(0, 12) || 'BRO';
     app.myName = clean;
-    localStorage.setItem('bvb_name', clean);
+    safeSetStorage('bvb_name', clean);
   };
   ui.inputName.addEventListener('input', saveName);
 

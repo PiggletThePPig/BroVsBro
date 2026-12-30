@@ -49,7 +49,7 @@ try {
     }
 
     if (-not $SkipBuild) {
-        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Building Bro Vs Bro production bundle..." -ForegroundColor Cyan
+        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Building Bro Vs Bro classic IIFE bundle..." -ForegroundColor Cyan
         & npm.cmd run build
         if ($LASTEXITCODE -ne 0) {
             Write-Error "Build failed - aborting itch.io push."
@@ -57,8 +57,16 @@ try {
         }
     }
 
-    if (-not (Test-Path $DistDir)) {
-        Write-Error "Build output directory not found: $DistDir"
+    # Assemble clean self-contained dist/ (index.html + build/) for itch.io HTML5 upload
+    if (Test-Path $DistDir) {
+        Remove-Item -Recurse -Force $DistDir
+    }
+    New-Item -ItemType Directory -Force -Path (Join-Path $DistDir 'build') | Out-Null
+    Copy-Item -Force (Join-Path $ProjectDir 'index.html') (Join-Path $DistDir 'index.html')
+    Copy-Item -Force -Recurse (Join-Path $ProjectDir 'build\*') (Join-Path $DistDir 'build')
+
+    if (-not (Test-Path (Join-Path $DistDir 'index.html'))) {
+        Write-Error "Build output index.html not found in: $DistDir"
         exit 1
     }
 
